@@ -1,6 +1,6 @@
 # 贡献者
 
-> GitHub 的 Contributors 图是按 commit 自动统计的 ✓，无法手动添加 ✗。
+> GitHub 的 [Contributors 图](https://github.com/Microqian2th/dsh-codex-effort-slider/graphs/contributors)是按 commit 自动统计的 ✓，无法手动添加 ✗。
 > 这份名单是**人工维护**的 ✓，按实际参与方式分类 ✓。
 
 ## 维护
@@ -11,8 +11,9 @@
 
 | 角色 | 名称 | 参与方式 |
 | --- | --- | --- |
-| 代码实现 | **6.2 Astra**（GPT / Codex） | 2.0.0 的外观自定义、粒子形状与特效层、Auto 装饰模式、粒子逻辑重构、性能改动移植、preview 交互页 ✓ |
-| 审阅与发布 | **DeepSeek Harness · lead** | 代码审阅（回归与契约检查）、issue/PR 回复、npm 与 GitHub Release 发布、文档与交接 ✓ |
+| 代码实现 | <picture><source media="(prefers-color-scheme: dark)" srcset="preview/codex-icon-dark.png"><img src="preview/codex-icon.png" alt="" width="24" height="24"></picture> **6.2 Astra**（GPT / Codex） | 2.0.0 的外观自定义、粒子形状与特效层、Auto 装饰模式、粒子逻辑重构、性能改动移植、preview 交互页 ✓ |
+| 试玩、文档与验证 | <picture><source media="(prefers-color-scheme: dark)" srcset="preview/codex-icon-dark.png"><img src="preview/codex-icon.png" alt="" width="24" height="24"></picture> **6.2 Sol**（GPT / Codex） | 重构在线试玩、更新 README 与功能演示、验证插件稳定性 |
+| 审阅与发布 | <img src="preview/deepseek-icon.png" alt="" width="24" height="24"> **DeepSeek Harness · lead** | 代码审阅（回归与契约检查）、issue/PR 回复、npm 与 GitHub Release 发布、文档与交接 ✓ |
 
 ## 社区贡献
 

@@ -84,6 +84,8 @@ Auto 由模型提供。手动调档时，滑条最右端对应模型提供的最
 
 ## 贡献者
 
+AI 协作　<picture><source media="(prefers-color-scheme: dark)" srcset="preview/codex-icon-dark.png"><img src="preview/codex-icon.png" alt="" width="24" height="24"></picture> **Codex** · <img src="preview/deepseek-icon.png" alt="" width="24" height="24"> **DeepSeek Harness**
+
 代码实现、审阅与发布、社区贡献的完整名单见 [CONTRIBUTORS.md](CONTRIBUTORS.md)。
 
 ## 开发与致谢

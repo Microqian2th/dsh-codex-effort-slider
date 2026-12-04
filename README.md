@@ -82,6 +82,10 @@ Auto 由模型提供。手动调档时，滑条最右端对应模型提供的最
 - **为什么档位列表里没有 Auto？** 换到模型本身提供 Auto 的会话，才会在官方列表里看到它。
 - **遇到跳档、颜色或菜单显示异常？** 右键滑条点「复制诊断」，并记录 DSH 版本、插件版本和模型名称。[提交 Issue](https://github.com/Microqian2th/dsh-codex-effort-slider/issues)
 
+## 贡献者
+
+代码实现、审阅与发布、社区贡献的完整名单见 [CONTRIBUTORS.md](CONTRIBUTORS.md)。
+
 ## 开发与致谢
 
 运行时逻辑位于 [lib/client.js](lib/client.js)，无需构建。插件从当前模型目录读取档位，在官方模型菜单内挂载滑条。v2.0.0 将菜单按钮的查找范围缩到当前输入框，以减少长会话流式输出时的全页查询。[性能改动 PR #32](https://github.com/Microqian2th/dsh-codex-effort-slider/pull/32)

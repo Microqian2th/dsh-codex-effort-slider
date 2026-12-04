@@ -12,7 +12,7 @@
  */
 import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { createDocument, createFakeHost, createOfficialMenu, loadBundle, settle, wait } from "./harness.mjs";
+import { createDocument, createFakeHost, createOfficialMenu, DEFAULT_MODEL, loadBundle, settle, snapshotFor, wait } from "./harness.mjs";
 
 const BUNDLE = fileURLToPath(new URL("../lib/client.js", import.meta.url));
 const SOURCE = readFileSync(BUNDLE, "utf8");
@@ -228,6 +228,27 @@ section("2b. 顶头适配：旋钮与滑条同高，且两端都不越界");
 
 section("3. 认不出锚点 / 不该动手时，官方菜单原样不动（fail-open）");
 {
+  {
+    const doc = createDocument();
+    const other = createOfficialMenu(doc);
+    other.menu.setAttribute("id", "other-menu");
+    other.seat.setAttribute("aria-controls", "other-menu");
+    const mine = createOfficialMenu(doc);
+    const { findSeatEffort, findEffortRow } = loadBundle(BUNDLE, doc, {}).plugin.__internals;
+    const documentQueries = [];
+    const queryAll = doc.querySelectorAll.bind(doc);
+    doc.querySelectorAll = (selector) => {
+      documentQueries.push(selector);
+      return queryAll(selector);
+    };
+    eq(findSeatEffort(doc, mine.composer, "High"), mine.seatEffortEl, "[3] 两个输入框同档位时找到自己的文字");
+    eq(findEffortRow(doc, mine.composer), mine.effortRow, "[3] 两个菜单同时打开时找到自己对应的外层菜单");
+    eq(documentQueries.length, 0, "[3] 查找档位文字和菜单按钮都无需扫描整个文档");
+    const legacyComposer = { contains: (node) => mine.composer.contains(node) };
+    eq(findSeatEffort(doc, legacyComposer, "High"), mine.seatEffortEl, "[3] 输入框缺少查询方法时仍找到自己的档位文字");
+    eq(findEffortRow(doc, legacyComposer), mine.effortRow, "[3] 输入框缺少查询方法时仍找到自己的菜单");
+  }
+
   // 3a 菜单没有 aria-controls
   const a = createDocument();
   const menuA = createOfficialMenu(a);
@@ -1186,11 +1207,11 @@ section("19. 两种动画模式：简洁 / 完整，且都不受系统「减少�
   const I = ctx.internals;
 
   // ① 设置只剩两项（灵敏度/力度已按要求删除）
-  eq(I.SETTINGS_SCHEMA.length, 3, "[19] 设置三项（动画 + 刻度点 + 对话栏彩条）");
-  eq(I.SETTINGS_SCHEMA.map((it) => it.key).join(","), "motion,reachedTicks,composerBar", "[19] 键名正确（力度已删除；新增 composerBar）");
+  eq(I.SETTINGS_SCHEMA.filter(it => !it.appearance).map(it => it.key).join(","), "motion,reachedTicks,composerBar", "[19] 动画、刻度和彩环设置兼容旧版");
+  eq(I.SETTINGS_SCHEMA.filter(it => it.appearance).map(it => it.key).join(","), "startColor,midColor,endColor,particleShape,particleGlyph,effectMeteor,effectDepth,effectTwinkle,effectBurst", "[19] 可单独重置的外观项");
   eq(I.readSettings().motion, "full", "[19] 动画默认 = 完整动画");
   ok(I.SETTINGS_SCHEMA.every((it) => it.default !== undefined), "[19] 每项都显式声明 default");
-  eq(I.SETTINGS_SCHEMA[0].options.map((o) => o.label).join("/"), "快速动画/简洁动画/完整动画", "[19] 选项文案与顺序（由上到下：快速 / 简洁 / 完整）");
+  eq(I.SETTINGS_SCHEMA[0].options.map((o) => o.label).join("/"), "快速动画/简洁动画/完整动画/平滑吸附", "[19] 四种手感");
   eq(I.SETTINGS_SCHEMA[0].group, "动画效果", "[19] 分组标题 = 动画效果（灰色那一行）");
 
   // ② 两种模式的参数组
@@ -1208,6 +1229,9 @@ section("19. 两种动画模式：简洁 / 完整，且都不受系统「减少�
     a.internals.writeSettings({ motion: mode });
     const b = await setup({ reducedMotion: false });
     b.internals.writeSettings({ motion: mode });
+    await settle();
+    eq(b.react.find("root").getAttribute("data-motion"), mode === "quick" ? "concise" : "full",
+      "[19] 设置变动实际应用到组件");
     eq(a.react.find("root").getAttribute("data-motion"), b.react.find("root").getAttribute("data-motion"),
       `[19] ${mode}：系统开关不改变 data-motion`);
     eq(String(a.react.find("track").getAttribute("title")), String(b.react.find("track").getAttribute("title")),
@@ -1718,6 +1742,333 @@ section("52. 三组动画参数都必须稳定（不许 bang-bang 自激振荡�
 }
 
 /* ══════════════════════════════════════════════════════════════════════ */
+
+section("53. 高频拖动、显示的档位和右键");
+for (const mode of ["full", "quick", "fast", "smooth"]) {
+  const c = await setup();
+  c.internals.writeSettings({ motion: mode });
+  await settle();
+  const before = c.react.renderCount;
+  const node = track(c.react);
+  const proto = Object.getPrototypeOf(node);
+  const measure = proto.getBoundingClientRect;
+  let reads = 0;
+  proto.getBoundingClientRect = function () {
+    if (this.getAttribute("data-ces-part") === "track") reads++;
+    return measure.call(this);
+  };
+  try {
+    node.fire("onPointerDown", { clientX: 25, pointerId: 1, button: 0 });
+    for (let n = 0; n < 120; n++) {
+      const x = n % 2 === 0 ? 20 : 287;
+      track(c.react).fire("onPointerMove", { clientX: x, pointerId: 1, buttons: 1 });
+      await runFrames(c, 1, 8);
+    }
+    eq(c.react.renderCount - before, 0, "[53] " + mode + " 连续 120 次拖动不重绘组件");
+    eq(reads, 1, "[53] " + mode + " 一次稳定布局的拖动只测量一次");
+    eq(c.host.selects.length, 0, "[53] " + mode + " 拖动期间不提交");
+    const displayed = c.menu.seatEffortEl.textContent;
+    eq(c.react.find("track").getAttribute("aria-valuetext"), displayed, "[53] " + mode + " 读屏值与菜单预览相同");
+    track(c.react).fire("onPointerUp", { pointerId: 1 });
+    await settle();
+    eq(c.host.selects[0]?.reasoningEffort, displayed.toLowerCase(), "[53] " + mode + " 松手提交刚才显示的档位");
+    const count = c.host.selects.length;
+    track(c.react).fire("onPointerDown", { button: 2, clientX: 0, pointerId: 2 });
+    track(c.react).fire("onPointerUp", { button: 2, pointerId: 2 });
+    eq(c.host.selects.length, count, "[53] 打开右键设置不会意外改档");
+  } finally {
+    proto.getBoundingClientRect = measure;
+    c.react.unmount();
+  }
+}
+
+section("54. 换模型时取消旧操作");
+{
+  let finish;
+  const c = await setup({ host: { select: () => new Promise(resolve => { finish = resolve; }) } });
+  track(c.react).fire("onKeyDown", { key: "Home" });
+  track(c.react).fire("onKeyDown", { key: "End" });
+  await settle();
+  c.host.store.set(snapshotFor({ ...DEFAULT_MODEL, id: "other-model" }, "low"));
+  await settle();
+  finish({ ok: false, error: "旧模型失败" });
+  await settle();
+  eq(c.host.selects.length, 1, "[54] 排队的旧档位不写入新模型");
+  eq(c.react.find("track").getAttribute("aria-valuetext"), "Low", "[54] 新模型展示自己的真实档位");
+  ok(c.react.find("error") === null, "[54] 旧请求失败不覆盖新模型的界面");
+  c.react.unmount();
+}
+
+section("Auto 由官方菜单选择，滑条只控制装饰");
+{
+  const auto = { id: "adaptive-mode", name: "Auto" };
+  const model = { ...DEFAULT_MODEL, reasoning: { ...DEFAULT_MODEL.reasoning,
+    efforts: [auto, ...DEFAULT_MODEL.reasoning.efforts] } };
+  const c = await setup({ host: { model } });
+  eq(c.react.findAll("tick").length, 4, "手动轨道只显示四个具体档位");
+  await pressAndSettle(c, 0);
+  await releaseAndSettle(c);
+  eq(c.host.selects.at(-1)?.reasoningEffort, "off", "Auto 排在最前时滑到最左仍是 Off");
+  const writes = c.host.selects.length;
+  await pressOnly(c, 299);
+  c.host.store.set(snapshotFor(model, auto.id));
+  await settle();
+  await releaseAndSettle(c);
+  eq(c.host.selects.length, writes, "拖动途中官方切入 Auto，原手势失效");
+  await pressAndSettle(c, 116);
+  const left = c.react.find("knob").style.left;
+  eq(c.menu.effortValueEl.textContent, "Auto", "Auto 下拖动时菜单始终显示 Auto");
+  eq(c.menu.seatEffortEl.textContent, "Auto", "模型按钮也显示 Auto");
+  await releaseAndSettle(c);
+  eq(c.react.find("knob").style.left, left, "Auto 松手停在自由拖动的位置");
+  track(c.react).fire("onKeyDown", { key: "End" });
+  await runFrames(c);
+  ok(c.react.find("knob").style.left !== left, "Auto 下键盘也能移动装饰");
+  eq(track(c.react).getAttribute("aria-valuetext"), "Auto", "辅助技术读到 Auto");
+  eq(c.host.selects.length, writes, "Auto 下拖动、松手和键盘均不写宿主");
+  c.host.store.set(snapshotFor(model, "low"));
+  await settle();
+  eq(c.menu.effortValueEl.textContent, "Low", "官方选回 Low 后对齐真实档位");
+  track(c.react).fire("onKeyDown", { key: "End" });
+  await settle();
+  eq(c.host.selects.at(-1)?.reasoningEffort, "max", "退出 Auto 后恢复正常写回");
+  c.react.unmount();
+
+  const single = { ...model, reasoning: { defaultEffort: "auto", efforts: [{ id: "auto", name: "Auto" }] } };
+  const a = await setup({ host: { model: single }, menu: { effortLabel: "Auto" } });
+  await pressAndSettle(a, 61);
+  await releaseAndSettle(a);
+  const first = a.react.find("knob").style.left;
+  await pressAndSettle(a, 190);
+  await releaseAndSettle(a);
+  ok(first !== a.react.find("knob").style.left, "只有默认 Auto 的模型仍可自由拖动");
+  eq(a.host.selects.length, 0, "只有 Auto 的模型零写回");
+  a.host.store.set({ ...snapshotFor(single), groups: [] });
+  await settle();
+  track(a.react).fire("onKeyDown", { key: "End" });
+  await runFrames(a);
+  eq(track(a.react).getAttribute("aria-valuemax"), "100", "目录短暂为空时保留默认 Auto 的装饰模式");
+  a.react.unmount();
+
+  let finish;
+  const b = await setup({ host: { model, select: () => new Promise(resolve => { finish = resolve; }) } });
+  track(b.react).fire("onKeyDown", { key: "Home" });
+  track(b.react).fire("onKeyDown", { key: "End" });
+  b.host.store.set(snapshotFor(model, auto.id));
+  await settle();
+  finish({ ok: false, error: "previous selection" });
+  await settle();
+  eq(b.host.selects.length, 1, "切入 Auto 后丢弃前一次手动操作排队的档位");
+  ok(!b.react.find("error"), "旧请求失败不会覆盖官方选中的 Auto");
+  eq(track(b.react).getAttribute("aria-valuetext"), "Auto", "旧请求结束后仍显示官方选择");
+  b.react.unmount();
+}
+
+section("55. 自定义外观和首次使用提示");
+{
+  const c = await setup();
+  const I = c.internals;
+  const hint = () => c.document.querySelector('[data-ces-part="settings-hint"]');
+  ok(hint()?.textContent.includes("右键"), "[55] 第一次显示滑条时能发现设置入口");
+  const before = c.react.renderCount;
+  c.document.dispatch("pointerdown", {});
+  eq(hint(), null, "[55] 开始操作时收起提示");
+  eq(c.react.renderCount, before, "[55] 提示收起不重绘滑条");
+  c.menu.close();
+  c.bundle.flushObservers();
+  await runFrames(c, 2);
+  c.menu.seat.setAttribute("aria-expanded", "true");
+  c.document.body.appendChild(c.menu.menu);
+  c.bundle.flushObservers();
+  await runFrames(c, 2);
+  eq(hint(), null, "[55] 重开菜单不再显示提示");
+  I.writeSettings({ motion: "quick", startColor: "#127755", midColor: "#ADD100", endColor: "#561234", particleShape: "glyph", particleGlyph: "✿春" });
+  await settle();
+  eq(I.readSettings().midColor, "#add100", "[55] 保存选中的颜色");
+  eq(c.react.find("root").getAttribute("data-shape"), "glyph", "[55] 应用自选形状");
+  eq(c.react.find("particle").getAttribute("data-symbol"), "✿", "[55] 粒子显示用户输入的一个符号");
+  eq(c.host.selects.length, 0, "[55] 修改外观不改变推理档位");
+  await pressAndSettle(c, 300);
+  const fill = c.react.find("fill").style.background;
+  ok(fill.includes("rgb(18,119,85)") && fill.includes("rgb(86,18,52)"), "[55] 拖到最高档时两端都使用所选颜色");
+  await releaseAndSettle(c);
+  eq(I.normalizeSettings({startColor: "invalid"}).startColor, "#4d93f8", "[55] 无效颜色回退到默认");
+  I.writeSettings(I.schemaDefaults());
+  await settle();
+  eq(c.react.find("root").getAttribute("data-shape"), "dot", "[55] 恢复默认圆点");
+  eq(c.react.find("fill").style.background, I.fillBackgroundFor(1), "[55] 恢复经典渐变");
+  c.react.unmount();
+}
+
+section("56. 自定义档位配色在文字、光晕和彩圈间同步");
+{
+  const c = await setup();
+  const color = (node) => node.style.color;
+  function checkAccent(expected, message) {
+    eq(color(c.menu.effortValueEl), expected, message + " 菜单档位文字");
+    eq(color(c.menu.seatEffortEl), expected, message + " 模型按钮文字");
+    ok(c.menu.seat.style.boxShadow?.includes(expected), message + " 模型按钮彩圈");
+    ok(c.menu.effortRow.style.boxShadow.includes(expected.slice(4, -1) + ","), message + " 菜单描边");
+    eq(c.react.find("root").style["--ces-glow"], expected.slice(4, -1), message + " 滑条光晕");
+  }
+  c.internals.writeSettings({ startColor: "#010203", midColor: "#448811", endColor: "#cc3366" });
+  await settle();
+  checkAccent("rgb(68,136,17)", "[56] High 对应中段色");
+  track(c.react).fire("onPointerDown", {clientX: 300, pointerId: 1, button: 0});
+  checkAccent("rgb(204,51,102)", "[56] 显示 Max 时立即对应最高档色");
+  await releaseAndSettle(c);
+  c.internals.writeSettings({ endColor: "#1133ff" });
+  await settle();
+  checkAccent("rgb(17,51,255)", "[56] 停在 Max 改色立即更新");
+  const replacement = c.document.createElement("span");
+  replacement.className = "cellValue";
+  replacement.textContent = "Max";
+  c.menu.effortRow.removeChild(c.menu.effortValueEl);
+  c.menu.effortRow.appendChild(replacement);
+  c.bundle.flushObservers();
+  await runFrames(c, 2);
+  eq(color(replacement), "rgb(17,51,255)", "[56] 宿主换了文字节点也补色");
+  c.menu.close();
+  c.bundle.flushObservers();
+  await runFrames(c, 2);
+  c.internals.writeSettings({ endColor: "#cc5511" });
+  await settle();
+  eq(color(c.menu.seatEffortEl), "rgb(204,85,17)", "[56] 菜单收起时仍能改文字色");
+  ok(c.menu.seat.style.boxShadow.includes("rgb(204,85,17)"), "[56] 菜单收起时仍能改彩圈");
+  const newSeat = c.document.createElement("button");
+  newSeat.setAttribute("aria-haspopup", "menu");
+  const newLabel = c.document.createElement("span");
+  newLabel.textContent = "Max";
+  newSeat.appendChild(newLabel);
+  c.menu.seat.remove();
+  c.menu.composer.appendChild(newSeat);
+  c.bundle.flushObservers();
+  await runFrames(c, 2);
+  eq(color(newLabel), "rgb(204,85,17)", "[56] 替换整个收起按钮后仍同步文字色");
+  ok(newSeat.style.boxShadow?.includes("rgb(204,85,17)"), "[56] 替换整个按钮后立即补画彩圈");
+  c.internals.openSettingsPanel(null);
+  const panel = c.document.querySelector('[role="dialog"]');
+  const picker = c.document.createElement("input");
+  picker.type = "color";
+  picker.setAttribute("data-ces-key", "endColor");
+  picker.value = "#2255aa";
+  panel.dispatch("change", {target: picker});
+  await settle();
+  eq(color(newLabel), "rgb(34,85,170)", "[56] 取色器只发 change 也立即生效");
+  picker.value = "#abcdef";
+  panel.dispatch("input", {target: picker});
+  const saved = c.internals.readSettings();
+  panel.dispatch("change", {target: picker});
+  eq(c.internals.readSettings(), saved, "[56] input 后相同的 change 不重复写设置");
+  c.internals.writeSettings(c.internals.schemaDefaults());
+  await settle();
+  eq(color(newLabel), "rgb(139,92,246)", "[56] 恢复经典文字色");
+  c.internals.writeSettings({ endColor: "#4c1d95" });
+  await settle();
+  eq(color(newLabel), "rgb(76,29,149)", "[56] 手选与默认色块相同的颜色也能应用");
+  c.react.unmount();
+}
+
+section("57. 每颗星独立完成横穿后再生成");
+{
+  const c = await setup();
+  const stars = c.react.findAll("star");
+  const dots = c.react.findAll("particle");
+  const layer = c.react.find("stars");
+  const before = c.react.renderCount;
+  const initial = stars.map(s => s.style.top);
+  const duration = stars[0].style.animationDuration;
+  const delay = stars[0].style.animationDelay;
+  const next = (star, name) => layer.fire("onAnimationIteration", { target: star, animationName: name });
+  next(stars[0], "ces-sweep");
+  eq(stars[0].style.top, initial[0], "[57] 忽略无关动画");
+  const heights = new Set();
+  const lights = new Set();
+  for (let lap = 0; lap < 16; lap++) {
+    const prior = stars[0].style.top;
+    next(stars[0], "ces-star-sweep");
+    const height = parseFloat(stars[0].style.top);
+    ok(height >= 8 && height <= 92 && stars[0].style.top !== prior, "[57] 完成一趟后在安全范围内换路线");
+    heights.add(height);
+    lights.add(dots[0].getAttribute("data-brightness"));
+  }
+  ok(heights.size > 4 && lights.size > 2, "[57] 原地停留也持续产生不同高度和明暗");
+  eq(stars.slice(1).map(s => s.style.top).join(), initial.slice(1).join(), "[57] 其他星星保持原路线");
+  eq(stars[0].style.animationDuration, duration, "[57] 换路线不重置周期");
+  eq(stars[0].style.animationDelay, delay, "[57] 换路线不重置相位");
+  eq(visibleStarCount(c.react), 11, "[57] 一颗星换路线不改变 High 的密度");
+  eq(c.react.renderCount, before, "[57] 换路线不触发组件重绘");
+  eq(c.host.selects.length, 0, "[57] 粒子生成不提交档位");
+  c.react.unmount();
+}
+
+section("58. 自选粒子效果与平滑吸附");
+{
+  const c = await setup();
+  const I = c.internals;
+  const enabled = { effectMeteor:true, effectDepth:true, effectTwinkle:true, effectBurst:true };
+  ok(Object.keys(enabled).every(k => I.readSettings()[k] === false), "[58] 现有用户默认保持基础星流");
+  I.writeSettings({ ...enabled, motion:"smooth" });
+  await settle();
+  eq(I.motionMode(), "smooth", "[58] 新手感可选择");
+  const m = {x:0,v:0,a:0,target:1};
+  I.motionStep(m, .02, I.motionParamsForMode());
+  near(m.x, 1-Math.exp(-19*.02), "[58] 使用预览的跟随曲线", 1e-8);
+  eq(c.react.findAll("star").length, 22, "[58] 原有前景星保留");
+  eq(c.react.findAll("far-star").length, 8, "[58] 额外增加八颗背景小星");
+  ok(!!c.react.find("meteor") && !!c.react.find("burst") && c.react.find("root").getAttribute("data-twinkle")==="1", "[58] 四项可同时开启");
+  const plays = { meteor: 0, dust: 0 };
+  const flights = [];
+  function recordAnimation(el, key) {
+    el.getAnimations = () => [];
+    el.animate = (frames, timing) => {
+      plays[key]++;
+      if (key === "dust") flights.push({frames, timing});
+    };
+  }
+  recordAnimation(c.react.find("meteor"), "meteor");
+  for (const spark of c.react.find("burst").children) recordAnimation(spark, "dust");
+  const far = c.react.findAll("far-star");
+  const speeds = far.map(el => {
+    const animation = {playbackRate: 1};
+    el.getAnimations = () => [animation];
+    return animation;
+  });
+  const timing = far.map(el => [el.style.animationDuration, el.style.animationDelay]);
+  c.react.find("stars").fire("onAnimationIteration", { target: c.react.findAll("star")[0], animationName:"ces-star-sweep" });
+  eq(plays.meteor, 1, "[58] 流星在横穿边界出现");
+  track(c.react).fire("onPointerDown", {clientX:150,pointerId:1,button:0});
+  await runFrames(c, 90);
+  // x=150 在 300px 轨道正中间，映射到 High（2/3）。
+  eq(c.react.find("knob").style.left,I.knobOffsetOf(2/3),"[58] 拖动期间就向显示的档位靠拢");
+  eq(c.host.selects.length,0,"[58] 预览档位不写宿主");
+  function relativeSpeed(i, pct) {
+    return speeds[i].playbackRate * I.starDurationFor(i) / (parseFloat(far[i].style.animationDuration) * I.speedFor(pct));
+  }
+  near(relativeSpeed(0, 2/3), .32, "[59] High 保持舒缓的远景", .02);
+  track(c.react).fire("onPointerMove", {clientX:290,pointerId:1,buttons:1});
+  await runFrames(c, 6);
+  eq(plays.dust,5,"[58] 跨入最高档只播放一组五颗星尘");
+  const ends = flights.map(f => /translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/.exec(f.frames.at(-1).transform)).filter(Boolean);
+  const ys = ends.map(m => Number(m[2]));
+  ok(ends.length===5 && ends.every(m=>Number(m[1])<0) && ys.includes(0) &&
+     ys.filter(y=>y<0).length===2 && ys.filter(y=>y>0).length===2, "[59] 一颗向左，上下各两颗");
+  ok(flights.every(f => f.timing.duration >= 440 && f.timing.duration <= 560), "[59] 一组星芒约半秒淡出");
+  ok(!c.react.find("stars").contains(c.react.find("burst")), "[59] 入档星芒独立于常驻星流");
+  track(c.react).fire("onPointerMove", {clientX:295,pointerId:1,buttons:1});
+  await runFrames(c, 4);
+  eq(plays.dust,5,"[58] 留在最高档不会重复触发");
+  await runFrames(c, 70);
+  for (let i = 0; i < far.length; i++) {
+    near(relativeSpeed(i, 1), .6, "[59] Max 远景速度是前景约六成", .005);
+    eq(JSON.stringify([far[i].style.animationDuration, far[i].style.animationDelay]), JSON.stringify(timing[i]), "[59] 换档保留周期和初始相位");
+  }
+  I.writeSettings({effectDepth:false});
+  await settle();
+  eq(c.react.findAll("far-star").length,0,"[58] 关闭远景单独移除小星");
+  ok(!!c.react.find("meteor") && !!c.react.find("burst"),"[58] 其他选项保持开启");
+  c.react.unmount();
+}
 
 console.log(`\n${failed === 0 ? "全部通过 ✅" : "有失败 ❌"} （${passed} 项通过，${failed} 项失败）`);
 if (failed > 0) {

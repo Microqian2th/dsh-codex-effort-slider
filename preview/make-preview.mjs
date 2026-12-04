@@ -1,24 +1,16 @@
 /**
- * 生成观感预览页：`preview/panel.html`
- *
- * 存在的理由：真插件要重启 DSH Desktop 才看得见。这个页面把**官方模型菜单**也一起复刻出来，
- * 并且用与插件 DOM 桥**同样的 4 个内联样式 + 同样的 append** 把滑条注入到「推理等级」那一行里，
- * 所以看到的加高、折行、能量层就是真东西。
- *
- * 防漂移的两条硬措施（否则预览页会慢慢变成一张骗人的图）：
- *   1. CSS 直接从 `lib/client.js` 里**抽出来**，不是复制一份；
- *   2. 拖动数学（indexFromPct / pctFromIndex / energyFor / 粒子参数）也是从产物里
- *      **抽函数体**内联进页面 —— 抽取失败就抛错，绝不悄悄生成一个数学不一样的预览。
- *
- * 明确它不是什么：静态复刻，不接宿主、不发生任何档位写回。
+ * 生成独立试玩页 `preview/panel.html`。复用插件的设置、粒子与运动代码，
+ * 以 DSH 实机中的尺寸和旋钮轮廓展示可交互的滑条。
  */
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { runInNewContext } from "node:vm";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const BUNDLE = join(ROOT, "lib", "client.js");
 const OUT = join(ROOT, "preview", "panel.html");
+const PREVIEW_TRACK_HEIGHT = 42;
 
 const source = readFileSync(BUNDLE, "utf8");
 
@@ -41,38 +33,15 @@ function extractCss(text, constantsSource) {
   return css;
 }
 
-/**
- * 按名字抽出一个函数（含 `function name(...) { ... }` 整体）。
- * 扫描器会跳过字符串与注释里的花括号，所以函数体里写字面量 `{` 不会被算错。
- */
-function extractFunction(text, name) {
-  const head = `function ${name}(`;
-  const start = text.indexOf(head);
-  if (start < 0) throw new Error(`产物里找不到函数 ${name}（预览页必须用真函数，不能自己复制一份）`);
-  let depth = 0;
-  const i = text.indexOf("{", start);
-  if (i < 0) throw new Error(`${name} 没有函数体`);
-  for (let j = i; j < text.length; j += 1) {
-    const ch = text[j];
-    const next = text[j + 1];
-    if (ch === "/" && next === "/") { j = text.indexOf("\n", j); continue; }
-    if (ch === "/" && next === "*") { j = text.indexOf("*/", j) + 1; continue; }
-    if (ch === '"' || ch === "'") {
-      const quote = ch;
-      j += 1;
-      while (j < text.length && text[j] !== quote) {
-        if (text[j] === "\\") j += 1;
-        j += 1;
-      }
-      continue;
-    }
-    if (ch === "{") depth += 1;
-    else if (ch === "}") {
-      depth -= 1;
-      if (depth === 0) return text.slice(start, j + 1);
-    }
-  }
-  throw new Error(`${name} 的函数体没有闭合`);
+/** 在无 DOM 的模块实例里取原函数，字符串、注释和正则由 JS 引擎解析。 */
+function extractFunctions(names) {
+  const entry = "return module.exports;";
+  if (!source.includes(entry)) throw new Error("找不到插件导出");
+  const exposed = source.replace(entry, "return { PARTICLES," + names.join(",") + " };");
+  let fns;
+  const loader = { load(registration) { fns = registration.factory(() => ({})); } };
+  runInNewContext(exposed, { window: { __ModuleLoader__: loader } });
+  return { fns: names.map(name => fns[name].toString()).join("\n\n"), particles: fns.PARTICLES };
 }
 
 /**
@@ -83,19 +52,34 @@ function extractConstants(text, names) {
   const declarations = names.map((name) => {
     const match = new RegExp(`var ${name} = ([^;]+);`).exec(text);
     if (!match) throw new Error(`产物里找不到常量 ${name}`);
-    return `var ${name} = ${match[1]};`;
+    const value = name === "TRACK_HEIGHT" ? PREVIEW_TRACK_HEIGHT : match[1];
+    return `var ${name} = ${value};`;
   });
   const source = declarations.join("\n");
   const body = `${source}\nreturn { ${names.join(", ")} };`;
   return { values: Function(`"use strict";\n${body}`)(), source };
 }
 
-const fns = [
+const { fns, particles } = extractFunctions([
   "clamp01",
   "pctFromIndex",
   "indexFromPct",
   "mixColor",
   "rgbOf",
+  "paletteFor",
+  "fillChannelsFor",
+  "levelColorsFor",
+  "seatRingShadow",
+  "cssVariable",
+  "paintPosition",
+  "setStarRate",
+  "starSlot",
+  "paintStar",
+  "nextStarPass",
+  "playStarEffect",
+  "effectElement",
+  "syncParticleEffects",
+  "burstOnEntry",
   "fillColorFor",
   "fillBackgroundFor",
   "energyFor",
@@ -108,7 +92,6 @@ const fns = [
   "starDelayFor",
   "starHash01",
   "knobOffsetOf",
-  "buildParticles",
   "isOffLevel",
   "valueColorFor",
   // 连续运动引擎：预览页用**同一份**函数跑，观感才与真插件逐帧一致
@@ -121,9 +104,24 @@ const fns = [
   "readSettings",
   "normalizeSettings",
   "schemaDefaults",
+  // readSettings 的依赖链（缺一个就 ReferenceError → 页面里 motionMode() 抛错 → 拖不动）
+  "cacheGet",
+  "cacheSet",
+  "settingsKey",
+  "settingsEventName",
+  "writeSettings",
+  "renderKind",
+  "buildSettingsPanel",
+  "disposeSettingsPanel",
+  "syncSettingsPanel",
+  "closeSettingsPanel",
+  "dumpTrace",
+  "systemReducedMotion",
   "motionMode",
   "motionParamsForMode",
-].map((name) => extractFunction(source, name)).join("\n\n");
+  // 快速动画（Codex 手感）的"一档一格"判定：预览页也要按同一规则走
+  "detentTargetIndex",
+]);
 const constantNames = [
   "ROW_PADDING_BLOCK",
   "TRACK_HEIGHT",
@@ -135,10 +133,18 @@ const constantNames = [
   // 设置 schema 与版本号（normalizeSettings / readSettings 依赖）
   "SETTINGS_SCHEMA",
   "SETTINGS_VERSION",
+  // readSettings 用到的常量/可变缓存（缺了同样会 ReferenceError）
+  "SETTINGS_KEY",
+  "SETTINGS_EVENT",
+  "settingsCache",
+  "settingsUiState",
+  "hintSeen",
+  "traceBuf",
   "MOTION",
   "MOTION_REDUCED",
   // 快速动画（Codex 手感）：不跟手 + 一档一格，需与插件同一套参数
   "MOTION_FAST",
+  "MOTION_SMOOTH",
   "DETENT_THIRD",
   "RELEASE_PROJECT_S",
   "POINTER_SPEED_EMA",
@@ -147,6 +153,7 @@ const constantNames = [
   "MAX_FRAME_DT",
   "BASE_SPEEDUP",
   "STARFIELD_DURATION_MEAN",
+  "STARFIELD_DURATION_FIXED",
   "STARFIELD_DURATION_SPREAD",
   "STARFIELD_MIN",
   "GOLDEN_RATIO",
@@ -181,7 +188,7 @@ if (!css.includes(".ces-energy") || !css.includes(".ces-star__dot")) {
     "Error", "Infinity", "NaN", "Function", "Set", "Map", "WeakMap", "URLSearchParams", "DOMMatrixReadOnly",
   ]);
   const referenced = new Set();
-  for (const match of fns.matchAll(/\b([A-Z][A-Z0-9_]{2,})\b/g)) referenced.add(match[1]);
+  for (const match of fns.matchAll(/(?<!["'])\b([A-Z][A-Z0-9_]{2,})\b(?!["'])/g)) referenced.add(match[1]);
   const missing = [...referenced].filter((name) => !declared.has(name) && !BUILTINS.has(name));
   if (missing.length > 0) {
     throw new Error(`预览页缺常量声明：${missing.join("、")} —— 会 ReferenceError 让整页脚本挂掉`);
@@ -192,75 +199,87 @@ const html = `<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>dsh-codex-effort-slider — 观感预览（官方菜单那一行）</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSH 推理等级滑条 · 在线试玩</title>
 <style>
 /* ── 预览页自带的最小主题令牌（取自 DSH 官方 ui-theme 的真实取值）──
    真插件在 DSH 里直接用官方令牌，这里只是为了在浏览器里还原同一套观感。 */
 body{--dsw-alias-bg-layer-1:#fff;--dsw-alias-bg-layer-2:#f5f5f5;--dsw-alias-bg-layer-3:#fff;--dsw-menu-surface-fill:#f8f9fa94;--dsw-alias-border-l1:rgb(15 17 21 / 8%);--dsw-alias-border-l2:#0000001a;--dsw-alias-label-primary:#0f1115;--dsw-alias-label-secondary:#65676b;--dsw-alias-label-tertiary:#81858c;--dsw-alias-label-caption:#a2a4a6;--dsw-alias-interactive-bg-hover:#2631480f;--dsw-alias-state-business-primary:#4d93f8;--dsw-alias-state-error-primary:#e5484d;--dsw-alias-menu-icon:#979da6;--dsw-radius-md:12px;--dsw-radius-lg:16px;--dsw-menu-backdrop-filter:blur(20px);--dsw-elevation-prominent:0 12px 32px rgb(0 0 0 / 18%);--dsw-focus-ring-width:2px;--dsw-focus-ring-color:#4d93f8;color-scheme:light}
 body[data-ds-dark-theme]{--dsw-alias-bg-layer-1:#212123;--dsw-alias-bg-layer-2:#17171a;--dsw-alias-bg-layer-3:#292929;--dsw-menu-surface-fill:#43454a73;--dsw-alias-border-l1:rgb(255 255 255 / 6%);--dsw-alias-border-l2:#ffffff1f;--dsw-alias-label-primary:#ebeef2;--dsw-alias-label-secondary:#cfd3d6;--dsw-alias-label-tertiary:#adb2b8;--dsw-alias-label-caption:#979da6;--dsw-alias-interactive-bg-hover:#ffffff14;--dsw-alias-state-business-primary:#7aaaff;--dsw-alias-state-error-primary:#ff6b6b;--dsw-elevation-prominent:0 12px 32px rgb(0 0 0 / 45%);color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:grid;place-items:center;gap:18px;padding:32px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
-.stage{width:560px;max-width:100%}
-.note{font-size:12px;line-height:1.7;color:var(--dsw-alias-label-tertiary);margin-bottom:14px}
-.note b{color:var(--dsw-alias-label-secondary)}
+body{margin:0;min-height:100vh;padding:36px 18px 48px;font:15px/1.55 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
+body[data-ds-dark-theme]{background:radial-gradient(ellipse 650px 380px at 48% 0,#27223d,transparent),var(--dsw-alias-bg-layer-2)}
+.stage{width:min(680px,100%);margin:0 auto}
+.page-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+h1{margin:0;font-size:clamp(23px,5vw,32px);letter-spacing:-.04em;line-height:1.25}
+.frame{border:1px solid var(--dsw-alias-border-l2);border-radius:20px;padding:clamp(14px,4vw,26px);background:var(--dsw-alias-bg-layer-1)}
+.note{margin:0 0 16px;color:var(--dsw-alias-label-secondary);font-size:14px}
+.preview-card{width:min(384px,100%);margin:0 auto}
 /* 复刻官方模型菜单外壳（.menu / .cell 的真实取值：flex 行、34px 高、padding 0 8px、gap 6px） */
-.mock-menu{z-index:1100;width:max-content;min-width:280px;max-width:420px;border-radius:var(--dsw-radius-lg);background:var(--dsw-menu-surface-fill);backdrop-filter:var(--dsw-menu-backdrop-filter);box-shadow:var(--dsw-elevation-prominent);border:1px solid var(--dsw-alias-border-l2);display:flex;flex-direction:column;padding:4px}
-.mock-cell{box-sizing:border-box;border-radius:var(--dsw-radius-md);width:auto;min-width:100%;height:34px;color:var(--dsw-alias-label-primary);cursor:pointer;text-align:left;background:0 0;border:none;outline:none;align-items:center;gap:6px;padding:0 8px;font-size:13px;line-height:20px;display:flex;font-family:inherit}
-.mock-cell:hover{background:var(--dsw-alias-interactive-bg-hover)}
+.mock-menu{width:100%;border-radius:var(--dsw-radius-lg);background:var(--dsw-menu-surface-fill);box-shadow:var(--dsw-elevation-prominent);border:1px solid var(--dsw-alias-border-l2);display:flex;flex-direction:column;padding:6px}
+.mock-cell{border-radius:var(--dsw-radius-md);min-height:34px;min-width:0;align-items:center;gap:6px;padding:6px 10px;font-size:14px;line-height:20px;display:flex}
 .mock-cellLabel{white-space:nowrap;flex:none}
 .mock-cellValue{text-overflow:ellipsis;white-space:nowrap;text-align:right;min-width:0;color:var(--dsw-alias-label-tertiary);flex:auto;overflow:hidden}
-.mock-chev{width:12px;height:12px;color:var(--dsw-alias-menu-icon);flex:none}
-.mock-composer{margin-top:18px;padding:10px 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-bg-layer-3);color:var(--dsw-alias-label-tertiary);font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mock-composer{margin-top:13px;display:flex;justify-content:flex-end}
 /* 复刻官方**收起态**模型席按钮（triggerLabel / triggerEffort 两个 span） */
-.mock-trigger{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 8px;border:0;border-radius:var(--dsw-radius-sm);background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;cursor:pointer}
+.mock-trigger{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:10px;background:var(--dsw-alias-bg-layer-3);color:var(--dsw-alias-label-primary);font-size:13px}
 .mock-triggerLabel{font-weight:600}
 .mock-triggerEffort{color:var(--dsw-alias-label-caption);font-weight:500}
-.mock-trigger .mock-chev{width:14px;height:14px}
-.mock-send{width:26px;height:26px;border-radius:50%;background:var(--dsw-alias-state-business-primary);opacity:.85;flex:none}
-.controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-.controls button{font:inherit;font-size:12px;padding:6px 10px;border-radius:999px;border:1px solid var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}
-.controls button:hover{background:var(--dsw-alias-interactive-bg-hover)}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:18px 0 0}
+.controls select,.page-head button,.back-to-slider{font:inherit;font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-3);color:inherit;cursor:pointer}
+.page-head button:hover,.back-to-slider:hover{background:var(--dsw-alias-interactive-bg-hover)}
 /* ── 以下是**从 lib/client.js 抽取的真 CSS** ── */
 ${css}
+/* 仅预览页模拟 DSH 截图里约 42 px 宽、15 px 圆角的旋钮。 */
+.preview-card .ces-track{border-radius:17px}
+.preview-card .ces-knob{border-radius:15px}
+.embedded-settings{margin-top:18px}
+.embedded-settings .ces-set{position:static;width:100%;min-width:0;max-width:none;max-height:none;padding:18px;box-shadow:none;border-radius:18px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);overflow:visible}
+.embedded-settings .ces-set__title{font-size:19px;font-weight:650}
+.settings-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px;margin:12px 0}
+.settings-controls .ces-set__appearance{padding:10px;margin:0;min-width:0}
+.embedded-settings .ces-set__group label{min-height:25px}
+.embedded-settings .ces-set__actions{justify-content:space-between;align-items:center;flex-wrap:wrap}
+@media (max-width:550px){.settings-controls{grid-template-columns:minmax(0,1fr);gap:6px}.embedded-settings .ces-set{padding:14px}.mock-composer{margin-right:2px}}
 </style>
 </head>
-<body>
-<div class="stage">
-  <div class="note">
-    这是 <b>观感预览</b>（静态复刻）：CSS 与拖动数学都是从 <code>lib/client.js</code> 抽取的真代码，
-    注入手法也与插件一致（同样 4 个内联样式 + append 一个容器）。<b>拖到最右</b>看最高档能量层。
-    注意输入框那一行<b>不再有任何东西</b>——控制项只在官方菜单的「推理等级」那一行里。
-  </div>
-
-  <div class="mock-menu" role="menu" aria-label="模型与推理等级">
-    <button class="mock-cell" role="menuitem" type="button" id="modelRow">
-      <span class="mock-cellLabel">模型</span>
-      <span class="mock-cellValue">DeepSeek-V41-Flash</span>
-      <svg class="mock-chev" viewBox="0 0 17 17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 4 11 8.5 6.5 13"></path></svg>
-    </button>
-    <button class="mock-cell" role="menuitem" type="button" id="effortRow">
-      <span class="mock-cellLabel">推理等级</span>
-      <span class="mock-cellValue" id="effortValue">High</span>
-      <svg class="mock-chev" viewBox="0 0 17 17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 4 11 8.5 6.5 13"></path></svg>
-    </button>
-  </div>
-
-  <div class="mock-composer">
-    <button class="mock-trigger" type="button" id="seat">
-      <span class="mock-triggerLabel">DeepSeek-V41-Flash</span>
-      <span class="mock-triggerEffort" id="seatEffort">High</span>
-      <svg class="mock-chev" viewBox="0 0 17 17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 4 11 8.5 6.5 13" transform="rotate(90 8.5 8.5)"></path></svg>
-    </button>
-    <span class="mock-send"></span>
-  </div>
-
-  <div class="controls">
-    <button id="theme">切换浅色/深色</button>
-    <button id="levels4">4 档（Off/Low/High/Max）</button>
-    <button id="levels2">2 档（High/Max）</button>
-    <button id="levels6">6 档（含 minimal/xhigh）</button>
-  </div>
-</div>
+<body data-ds-dark-theme>
+<main class="stage">
+  <header class="page-head">
+    <h1>推理等级滑条试玩</h1>
+    <button id="theme" type="button" aria-pressed="false">浅色主题</button>
+  </header>
+  <section class="frame" aria-label="滑条预览">
+    <p class="note">拖动试试手感。下方的设置会立即应用到这条滑条。</p>
+    <div class="preview-card">
+      <div class="mock-menu">
+        <div class="mock-cell">
+          <span class="mock-cellLabel">模型</span>
+          <span class="mock-cellValue">DeepSeek-V4.1-Flash</span>
+        </div>
+        <div class="mock-cell" id="effortRow">
+          <span class="mock-cellLabel" id="effortLabel">推理等级</span>
+          <span class="mock-cellValue" id="effortValue">High</span>
+        </div>
+      </div>
+      <div class="mock-composer">
+        <div class="mock-trigger" id="seat">
+          <span class="mock-triggerLabel">DeepSeek-V4.1-Flash</span>
+          <span class="mock-triggerEffort" id="seatEffort">High</span>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <label for="levels">档位示例</label>
+      <select id="levels">
+        <option value="4">四档 · Off / Low / High / Max</option>
+        <option value="2">两档 · High / Max</option>
+        <option value="6">六档 · Off 至 Max</option>
+      </select>
+    </div>
+  </section>
+  <div class="embedded-settings" id="settings"></div>
+</main>
 
 <script>
 /* ── 以下函数体从 lib/client.js 抽取（数学与真插件逐字一致）── */
@@ -272,7 +291,7 @@ ${fns}
 ${constantNames.map((n) => `var ${n} = ${JSON.stringify(constants[n])};`).join("\n")}
 /* 星尘参数表：抽出来的 starDelayFor 会读 PARTICLES，这里必须真的建出来
    （少了它预览页会 ReferenceError 整个脚本挂掉 —— 生成期有守卫盯着这件事）。 */
-var PARTICLES = buildParticles();
+var PARTICLES = ${JSON.stringify(particles)};
 var LEVELS = {
   "4": [{id:"off",name:"Off"},{id:"low",name:"Low"},{id:"high",name:"High"},{id:"max",name:"Max"}],
   "2": [{id:"high",name:"High"},{id:"max",name:"Max"}],
@@ -298,6 +317,8 @@ var track = document.createElement("div");
 track.className = "ces-track";
 track.setAttribute("role", "slider");
 track.setAttribute("tabindex", "0");
+track.setAttribute("aria-labelledby", "effortLabel");
+track.setAttribute("aria-valuemin", "0");
 var fill = document.createElement("div");
 fill.className = "ces-fill";
 var energy = document.createElement("div");
@@ -317,7 +338,7 @@ var valueSpan = document.getElementById("effortValue");
 var seatEffortSpan = document.getElementById("seatEffort");
 
 /* 星空（所有出现粒子的档位共用）：外层是整轨宽度的轨道（自己在横穿），内层圆点带亮度。 */
-var starDefs = buildParticles().map(function (p, i) {
+var starDefs = PARTICLES.map(function (p, i) {
   return { top: p.y, brightness: starBrightnessFor(i) };
 });
 /* 星星单独一层（与真组件同结构）：不跟星云淡入，否则 high 档会被星云的 0.5 透明度压暗。 */
@@ -329,40 +350,43 @@ starHost.style.inset = "0 auto 0 0";
 starHost.style.borderRadius = "999px";
 starHost.style.overflow = "hidden";
 starHost.style.pointerEvents = "none";
-track.appendChild(starHost);
+track.insertBefore(starHost, ticks);
+var effectsHost = effectElement(starHost, "effects", "ces-effects");
+effectsHost.setAttribute("aria-hidden", "true");
+var burstPlane = effectElement(track, "burst-plane", "ces-burst-plane");
+burstPlane.setAttribute("aria-hidden", "true");
+track.insertBefore(burstPlane, knob);
 var starEls = starDefs.map(function (def, i) {
   var star = document.createElement("span");
-  star.className = "ces-star";
+  star.className = i % 3 === 0 ? "ces-star ces-glint" : "ces-star";
+  star.style.setProperty("--ces-glint-period", (1.7 + 1.4 * starHash01(i, 47)) + "s");
+  star.style.setProperty("--ces-glint-delay", (-3 * starHash01(i, 79)) + "s");
   star.style.top = def.top + "%";
   var dot = document.createElement("span");
   dot.className = "ces-star__dot";
   dot.style.setProperty("--ces-b", def.brightness.toFixed(3));
   star.appendChild(dot);
-  star.style.display = "none";
+  var duration = starDurationFor(i);
+  star.style.animationDuration = duration.toFixed(3) + "s";
+  star.style.animationDelay = starDelayFor(i, duration).toFixed(3) + "s";
   starHost.appendChild(star);
   return star;
 });
 
-/** 速度随位置变化（保留）：MAX 1.5s、high 3s、左端 ~8.6s；各星只差 ±8%。
- *  时长/相位与生产一致：**直接内联**，不走 CSS 变量（变量会让负相位在真宿主里失效）。 */
-function applyParticles(pct) {
-  var count = particleCountFor(pct);
-  var speedFactor = speedFor(pct);
-  starHost.style.width = knobOffsetOf(pct);
-  starHost.style.opacity = String(starLayerOpacityFor(pct));
-  starEls.forEach(function (el, i) {
-    var duration = starDurationFor(i, speedFactor);
-    el.style.display = i < count ? "" : "none";
-    el.style.animationDuration = duration.toFixed(3) + "s";
-    el.style.animationDelay = starDelayFor(i, duration).toFixed(3) + "s";
-  });
-  starHost.setAttribute("data-count", String(count));
+var parts = { root:host, track:track, fill:fill, knob:knob, energy:energy, stars:starHost, effectsHost:effectsHost, burstPlane:burstPlane,
+  particles:starEls.map(function (el,i) { return starSlot(el, el.firstChild, i); }) };
+starHost.addEventListener("animationiteration", function (event) { nextStarPass(parts, event); });
+var palette;
+function applyAppearance() {
+  var settings = readSettings();
+  syncParticleEffects(parts, settings);
+  palette = paletteFor(settings);
+  host.dataset.shape = settings.particleShape;
+  host.dataset.motion = settings.motion === "smooth" ? "smooth" : settings.motion === "quick" ? "concise" : "full";
+  host.dataset.reachedTicks = settings.reachedTicks;
+  energy.style.background = palette ? "linear-gradient(90deg," + [settings.startColor,settings.midColor,settings.endColor].join(",") + ")" : "";
+  parts.particles.forEach(function (p) { p.dot.dataset.symbol = settings.particleGlyph; });
 }
-
-/* 系统开了「减少动态效果」时真插件用 title 说明原因；预览页照做 */
-var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-host.setAttribute("data-motion", reduced ? "reduced" : "full");
-if (reduced) track.title = "推理等级（系统「减少动态效果」已开启：粒子已放缓）";
 
 function renderTicks() {
   var levels = LEVELS[current];
@@ -376,30 +400,32 @@ function renderTicks() {
   });
 }
 
+var paintedIndex = -1;
 function render(pct) {
   var levels = LEVELS[current];
   var shownPct = typeof pct === "number" ? pct : pctFromIndex(index, levels.length);
   var strength = energyFor(shownPct);
   var shown = levels[index];
-  var offset = knobOffsetOf(shownPct);
-  fill.style.width = offset;
-  fill.style.background = fillBackgroundFor(shownPct);
-  energy.style.width = offset; // 能量条只覆盖已填充段（档位右边没到的地方不显示）
-  knob.style.left = offset;
-  host.style.setProperty("--ces-energy", String(strength));
-  host.dataset.energy = strength > 0 ? "1" : "0";
-  row.style.boxShadow = strength > 0 ? "inset 0 0 0 1px rgba(168,85,247," + (0.16 + 0.34 * strength).toFixed(2) + ")" : "";
+  paintPosition(parts, shownPct, levels.length, palette);
+  var colorPct = palette ? pctFromIndex(index, levels.length) : shownPct;
+  var colors = levelColorsFor(colorPct, shown, palette);
+  host.style.setProperty("--ces-glow", colors.glow);
+  row.style.boxShadow = strength > 0 ? "inset 0 0 0 1px rgba(" + colors.glow + "," + (0.16 + 0.34 * strength).toFixed(2) + ")" : "";
   valueSpan.textContent = shown.name;
   // 官方菜单里那一行的数值文字：跟着**显示中**的位置/档位着色（Off 档 = 空串 = 官方灰）
-  valueSpan.style.color = valueColorFor(shownPct, shown);
+  valueSpan.style.color = colors.text;
   // 收起态的席按钮：显示的是**已生效**档位（预览里没有草稿，就是当前档），同样着色
   seatEffortSpan.textContent = shown.name;
-  seatEffortSpan.style.color = valueColorFor(pctFromIndex(index, levels.length), shown);
+  seatEffortSpan.style.color = valueSpan.style.color;
+  document.getElementById("seat").style.boxShadow = strength > 0 && readSettings().composerBar
+    ? seatRingShadow(strength, colors.text || "rgb(168,85,247)") : "";
   track.setAttribute("aria-valuemax", String(levels.length - 1));
   track.setAttribute("aria-valuenow", String(index));
   track.setAttribute("aria-valuetext", shown.name);
-  applyParticles(shownPct);
-  renderTicks();
+  if (paintedIndex !== index) {
+    Array.from(ticks.children).forEach(function (tick, i) { tick.dataset.on = i <= index ? "1" : "0"; });
+    paintedIndex = index;
+  }
 }
 
 function pctAt(clientX) {
@@ -444,8 +470,9 @@ function startFrames() {
     // （实测会让滑块永久停在鼠标一侧 13% 处，且帧循环永不退出）。
     // 注意用**距上次 pointermove 的实际时长**，不是帧间隔 dt。
     motion.vPtr = decayPointerSpeed(motion.vPtr, (ts - lastPointerAt) / 1000, POINTER_STALE_S, POINTER_SPEED_TAU);
-    motionStep(motion, dt, MOTION);
-    if (motionSettled(motion, MOTION)) {
+    var params = motionParamsForMode();
+    motionStep(motion, dt, params);
+    if (motionSettled(motion, params)) {
       motion.x = motion.target; motion.v = 0; motion.a = 0;
       if (dragging) { render(motion.x); return; }   // 追上了指针，但手指还按着
       index = snapIndex !== null ? snapIndex : index;
@@ -453,9 +480,6 @@ function startFrames() {
       render();
       return;
     }
-    // 拖动中档位跟指针；吸附中冻结在决定的档位
-    index = dragging ? indexFromPct(motion.x, LEVELS[current].length)
-                     : (snapIndex !== null ? snapIndex : index);
     render(motion.x);
     frameHandle = scheduleFrame(step);
   };
@@ -475,14 +499,39 @@ function onMove(clientX) {
   }
   lastPtrPct = pct;
   lastPointerAt = now;
-  motion.target = pct;   // ← 只改目标
+  var count = LEVELS[current].length;
+  var mode = motionMode();
+  if (mode === "fast") {
+    // 快速动画（Codex 手感）：不跟手 —— 目标永远是档位格，越过 1/3 档距才进一格（后退 2/3）。
+    var pos = pct * Math.max(1, count - 1);
+    if (!(detentIndex >= 0)) detentIndex = indexFromPct(motion.target, count);
+    detentIndex = detentTargetIndex(pos, detentIndex, count, DETENT_THIRD);
+    motion.target = pctFromIndex(detentIndex, count);
+  } else {
+    motion.target = pct;   // ← 只改目标
+  }
+  var next = mode === "fast" ? detentIndex : indexFromPct(pct, count);
+  if (mode === "smooth") motion.target = pctFromIndex(next, count);
+  if (next !== index) {
+    burstOnEntry(parts, index, next, count);
+    index = next;
+    render(motion.x);
+  }
   startFrames();
 }
 
+var detentIndex = -1;
+
 track.addEventListener("pointerdown", function (event) {
+  if (event.button !== 0) return;
   dragging = true;
   snapIndex = null;
   lastPtrPct = null;
+  detentIndex = -1;
+  if (motionMode() === "fast") {
+    var p0 = pctAt(event.clientX);
+    if (p0 !== null) detentIndex = indexFromPct(p0, LEVELS[current].length);
+  }
   track.setPointerCapture(event.pointerId);
   onMove(event.clientX);
 });
@@ -490,9 +539,9 @@ track.addEventListener("pointermove", function (event) { if (dragging) onMove(ev
 function end() {
   if (!dragging) return;
   dragging = false;
-  // 松手：按指针速度外推落点，目标改为档位点，**速度继承**
-  snapIndex = releaseIndexFor(motion.target, motion.vPtr, LEVELS[current].length);
-  motion.target = pctFromIndex(snapIndex, LEVELS[current].length);
+  var count = LEVELS[current].length;
+  snapIndex = index;
+  motion.target = pctFromIndex(index, count);
   motion.vPtr = 0;
   startFrames();
 }
@@ -507,19 +556,26 @@ track.addEventListener("keydown", function (event) {
   else if (event.key === "End") next = levels.length - 1;
   else return;
   event.preventDefault();
+  burstOnEntry(parts, index, next, levels.length);
   index = next;
-  render();
+  snapIndex = next;
+  motion.target = pctFromIndex(next, levels.length);
+  render(motion.x);
+  startFrames();
 });
 
 function setLevels(key) {
+  var previous = LEVELS[current][index].id;
   current = key;
-  index = Math.min(index, LEVELS[key].length - 1);
+  var matching = LEVELS[key].findIndex(function (level) { return level.id === previous; });
+  index = matching >= 0 ? matching : Math.min(index, LEVELS[key].length - 1);
   // 切档位模型时把引擎重置到当前档位（否则它会带着旧位置滑过去）
   cancelFrame(frameHandle);
   frameHandle = null;
   motion.x = pctFromIndex(index, LEVELS[key].length);
   motion.v = 0; motion.a = 0; motion.target = motion.x; motion.vPtr = 0;
   snapIndex = null;
+  renderTicks();
   render();
 }
 
@@ -533,15 +589,54 @@ function setLevels(key) {
   }
 })();
 
-document.getElementById("theme").addEventListener("click", function () {
-  if (document.body.hasAttribute("data-ds-dark-theme")) document.body.removeAttribute("data-ds-dark-theme");
-  else document.body.setAttribute("data-ds-dark-theme", "");
+document.getElementById("theme").addEventListener("click", function (event) {
+  var dark = document.body.toggleAttribute("data-ds-dark-theme");
+  event.currentTarget.setAttribute("aria-pressed", String(!dark));
 });
-document.getElementById("levels4").addEventListener("click", function () { setLevels("4"); });
-document.getElementById("levels2").addEventListener("click", function () { setLevels("2"); });
-document.getElementById("levels6").addEventListener("click", function () { setLevels("6"); });
+var levelSelect = document.getElementById("levels");
+levelSelect.value = current;
+levelSelect.addEventListener("change", function (event) { setLevels(event.currentTarget.value); });
 
-render();
+// 复用插件的设置控件与保存逻辑，用普通页面区域承载，方便同时观察滑条。
+var panel = buildSettingsPanel();
+var settingsTitle = panel.querySelector(".ces-set__title");
+settingsTitle.setAttribute("role", "heading");
+settingsTitle.setAttribute("aria-level", "2");
+panel.setAttribute("role", "region");
+panel.querySelector("[data-ces-trace]").remove();
+var backToSlider = panel.querySelector("[data-ces-close]");
+backToSlider.removeAttribute("data-ces-close");
+backToSlider.textContent = "返回滑条";
+backToSlider.addEventListener("click", function () {
+  track.focus({ preventScroll: true });
+  track.scrollIntoView({ block: "center" });
+});
+var controls = document.createElement("div");
+controls.className = "settings-controls";
+var behavior = document.createElement("div");
+panel.querySelectorAll(":scope > .ces-set__group").forEach(function (group) { behavior.appendChild(group); });
+var appearance = panel.querySelector(".ces-set__appearance");
+appearance.before(controls);
+controls.append(behavior, appearance);
+document.getElementById("settings").appendChild(panel);
+panel.style.display = "block";
+syncSettingsPanel();
+
+function focusSettings(event) {
+  event.preventDefault();
+  panel.focus({ preventScroll: true });
+  panel.scrollIntoView({ block: "nearest" });
+}
+track.addEventListener("contextmenu", focusSettings);
+track.addEventListener("keydown", function (event) {
+  if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) focusSettings(event);
+});
+
+motion.x = motion.target = pctFromIndex(index, LEVELS[current].length);
+applyAppearance();
+window.addEventListener(settingsEventName(), function () { applyAppearance(); render(motion.x); });
+renderTicks();
+render(motion.x);
 </script>
 </body>
 </html>

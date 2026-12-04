@@ -2,53 +2,70 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>dsh-codex-effort-slider — 观感预览（官方菜单那一行）</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSH 推理等级滑条 · 在线试玩</title>
 <style>
 /* ── 预览页自带的最小主题令牌（取自 DSH 官方 ui-theme 的真实取值）──
    真插件在 DSH 里直接用官方令牌，这里只是为了在浏览器里还原同一套观感。 */
 body{--dsw-alias-bg-layer-1:#fff;--dsw-alias-bg-layer-2:#f5f5f5;--dsw-alias-bg-layer-3:#fff;--dsw-menu-surface-fill:#f8f9fa94;--dsw-alias-border-l1:rgb(15 17 21 / 8%);--dsw-alias-border-l2:#0000001a;--dsw-alias-label-primary:#0f1115;--dsw-alias-label-secondary:#65676b;--dsw-alias-label-tertiary:#81858c;--dsw-alias-label-caption:#a2a4a6;--dsw-alias-interactive-bg-hover:#2631480f;--dsw-alias-state-business-primary:#4d93f8;--dsw-alias-state-error-primary:#e5484d;--dsw-alias-menu-icon:#979da6;--dsw-radius-md:12px;--dsw-radius-lg:16px;--dsw-menu-backdrop-filter:blur(20px);--dsw-elevation-prominent:0 12px 32px rgb(0 0 0 / 18%);--dsw-focus-ring-width:2px;--dsw-focus-ring-color:#4d93f8;color-scheme:light}
 body[data-ds-dark-theme]{--dsw-alias-bg-layer-1:#212123;--dsw-alias-bg-layer-2:#17171a;--dsw-alias-bg-layer-3:#292929;--dsw-menu-surface-fill:#43454a73;--dsw-alias-border-l1:rgb(255 255 255 / 6%);--dsw-alias-border-l2:#ffffff1f;--dsw-alias-label-primary:#ebeef2;--dsw-alias-label-secondary:#cfd3d6;--dsw-alias-label-tertiary:#adb2b8;--dsw-alias-label-caption:#979da6;--dsw-alias-interactive-bg-hover:#ffffff14;--dsw-alias-state-business-primary:#7aaaff;--dsw-alias-state-error-primary:#ff6b6b;--dsw-elevation-prominent:0 12px 32px rgb(0 0 0 / 45%);color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:grid;place-items:center;gap:18px;padding:32px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
-.stage{width:560px;max-width:100%}
-.note{font-size:12px;line-height:1.7;color:var(--dsw-alias-label-tertiary);margin-bottom:14px}
-.note b{color:var(--dsw-alias-label-secondary)}
+body{margin:0;min-height:100vh;padding:36px 18px 48px;font:15px/1.55 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
+body[data-ds-dark-theme]{background:radial-gradient(ellipse 650px 380px at 48% 0,#27223d,transparent),var(--dsw-alias-bg-layer-2)}
+.stage{width:min(680px,100%);margin:0 auto}
+.page-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+h1{margin:0;font-size:clamp(23px,5vw,32px);letter-spacing:-.04em;line-height:1.25}
+.frame{border:1px solid var(--dsw-alias-border-l2);border-radius:20px;padding:clamp(14px,4vw,26px);background:var(--dsw-alias-bg-layer-1)}
+.note{margin:0 0 16px;color:var(--dsw-alias-label-secondary);font-size:14px}
+.preview-card{width:min(384px,100%);margin:0 auto}
 /* 复刻官方模型菜单外壳（.menu / .cell 的真实取值：flex 行、34px 高、padding 0 8px、gap 6px） */
-.mock-menu{z-index:1100;width:max-content;min-width:280px;max-width:420px;border-radius:var(--dsw-radius-lg);background:var(--dsw-menu-surface-fill);backdrop-filter:var(--dsw-menu-backdrop-filter);box-shadow:var(--dsw-elevation-prominent);border:1px solid var(--dsw-alias-border-l2);display:flex;flex-direction:column;padding:4px}
-.mock-cell{box-sizing:border-box;border-radius:var(--dsw-radius-md);width:auto;min-width:100%;height:34px;color:var(--dsw-alias-label-primary);cursor:pointer;text-align:left;background:0 0;border:none;outline:none;align-items:center;gap:6px;padding:0 8px;font-size:13px;line-height:20px;display:flex;font-family:inherit}
-.mock-cell:hover{background:var(--dsw-alias-interactive-bg-hover)}
+.mock-menu{width:100%;border-radius:var(--dsw-radius-lg);background:var(--dsw-menu-surface-fill);box-shadow:var(--dsw-elevation-prominent);border:1px solid var(--dsw-alias-border-l2);display:flex;flex-direction:column;padding:6px}
+.mock-cell{border-radius:var(--dsw-radius-md);min-height:34px;min-width:0;align-items:center;gap:6px;padding:6px 10px;font-size:14px;line-height:20px;display:flex}
 .mock-cellLabel{white-space:nowrap;flex:none}
 .mock-cellValue{text-overflow:ellipsis;white-space:nowrap;text-align:right;min-width:0;color:var(--dsw-alias-label-tertiary);flex:auto;overflow:hidden}
-.mock-chev{width:12px;height:12px;color:var(--dsw-alias-menu-icon);flex:none}
-.mock-composer{margin-top:18px;padding:10px 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-lg);background:var(--dsw-alias-bg-layer-3);color:var(--dsw-alias-label-tertiary);font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mock-composer{margin-top:13px;display:flex;justify-content:flex-end}
 /* 复刻官方**收起态**模型席按钮（triggerLabel / triggerEffort 两个 span） */
-.mock-trigger{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 8px;border:0;border-radius:var(--dsw-radius-sm);background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;cursor:pointer}
+.mock-trigger{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:10px;background:var(--dsw-alias-bg-layer-3);color:var(--dsw-alias-label-primary);font-size:13px}
 .mock-triggerLabel{font-weight:600}
 .mock-triggerEffort{color:var(--dsw-alias-label-caption);font-weight:500}
-.mock-trigger .mock-chev{width:14px;height:14px}
-.mock-send{width:26px;height:26px;border-radius:50%;background:var(--dsw-alias-state-business-primary);opacity:.85;flex:none}
-.controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-.controls button{font:inherit;font-size:12px;padding:6px 10px;border-radius:999px;border:1px solid var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-secondary);cursor:pointer}
-.controls button:hover{background:var(--dsw-alias-interactive-bg-hover)}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:18px 0 0}
+.controls select,.page-head button,.back-to-slider{font:inherit;font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-3);color:inherit;cursor:pointer}
+.page-head button:hover,.back-to-slider:hover{background:var(--dsw-alias-interactive-bg-hover)}
 /* ── 以下是**从 lib/client.js 抽取的真 CSS** ── */
 .ces-inline{--ces-accent:var(--dsw-alias-state-business-primary,var(--dsw-static-blue-450,#4d93f8));box-sizing:border-box;flex-basis:100%;width:100%;min-width:0}
-.ces-track{position:relative;box-sizing:border-box;height:28px;margin-top:2px;border-radius:999px;background:var(--dsw-alias-border-l1,rgba(15,17,21,.08));cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.ces-track{position:relative;box-sizing:border-box;height:42px;margin-top:2px;border-radius:999px;background:var(--dsw-alias-border-l1,rgba(15,17,21,.08));cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
 .ces-track:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--ces-accent));outline-offset:2px}
-.ces-fill{position:absolute;top:0;bottom:0;left:0;border-radius:14px 0 0 14px;pointer-events:none}
+.ces-fill{position:absolute;top:0;bottom:0;left:0;border-radius:21px 0 0 21px;pointer-events:none}
 .ces-tick{position:absolute;top:50%;width:3px;height:3px;margin:-1.5px 0 0 -1.5px;border-radius:50%;background:rgba(128,128,128,.30);background:color-mix(in srgb,var(--dsw-alias-label-primary,#0f1115) 26%,transparent);pointer-events:none}
 .ces-tick[data-on='1']{background:rgba(255,255,255,.5)}
-.ces-knob{position:absolute;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.34),0 0 0 .5px rgba(0,0,0,.06);pointer-events:none}
+.ces-knob{position:absolute;top:50%;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.34),0 0 0 .5px rgba(0,0,0,.06);pointer-events:none}
 .ces-error{margin-top:6px;font-size:11px;line-height:16px;color:var(--dsw-alias-state-error-primary,#e5484d)}
-.ces-inline[data-energy='1'] .ces-track{box-shadow:0 0 calc(var(--ces-energy,0) * 16px) rgba(168,85,247,.5)}
+.ces-inline[data-energy='1'] .ces-track{box-shadow:0 0 calc(var(--ces-energy,0) * 16px) rgba(var(--ces-glow,168,85,247),.5)}
 .ces-inline[data-energy='0'] .ces-star,.ces-inline[data-energy='0'] .ces-energy__sweep{animation-play-state:paused}
-.ces-energy{position:absolute;top:0;bottom:0;left:0;border-radius:14px 0 0 14px;overflow:hidden;pointer-events:none;opacity:var(--ces-energy,0);transition:opacity .2s ease;background:linear-gradient(90deg,#3b1178 0%,#6d28d9 30%,#9333ea 62%,#c084fc 100%)}
-.ces-stars{position:absolute;top:0;bottom:0;left:0;border-radius:14px 0 0 14px;overflow:hidden;pointer-events:none;transition:opacity .2s ease}
+.ces-energy{position:absolute;top:0;bottom:0;left:0;border-radius:21px 0 0 21px;overflow:hidden;pointer-events:none;opacity:var(--ces-energy,0);transition:opacity .2s ease;background:linear-gradient(90deg,#3b1178 0%,#6d28d9 30%,#9333ea 62%,#c084fc 100%)}
+.ces-stars{position:absolute;top:0;bottom:0;left:0;border-radius:21px 0 0 21px;overflow:hidden;pointer-events:none;transition:opacity .2s ease}
 .ces-star{position:absolute;left:0;right:0;height:3px;margin-top:-1.5px;pointer-events:none;animation-name:ces-star-sweep;animation-timing-function:linear;animation-iteration-count:infinite}
 .ces-star__dot{position:absolute;left:100%;top:0;width:3px;height:3px;margin-left:-1.5px;border-radius:50%;background:#fff;box-shadow:0 0 4px rgba(255,255,255,.85);opacity:var(--ces-b,1);transform:scale(var(--ces-b,1))}
+.ces-star__dot{transition:opacity .14s linear}
+.ces-effects{position:absolute;inset:0;pointer-events:none}.ces-far-star{position:absolute;left:0;right:0;height:2px;animation:ces-star-sweep linear infinite}.ces-far-star::after{content:'';position:absolute;left:100%;width:2px;height:2px;border-radius:50%;background:#ded9ff;box-shadow:0 0 2px #dad2ff}
+.ces-far-field{position:absolute;inset:0;opacity:calc(.12 + .4 * var(--ces-energy,0))}.ces-meteor{position:absolute;left:0;right:0;height:3px;opacity:0}.ces-meteor::after{content:'';position:absolute;left:100%;width:clamp(14px,10%,32px);height:3px;border-radius:100% 55% 55% 100%;background:linear-gradient(90deg,#fff9ec 5%,#f5caffaa 28%,transparent)}
+.ces-burst-plane{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none}.ces-burst{position:absolute;left:var(--ces-live-knob);margin-left:-21px;top:50%}
+.ces-burst i{position:absolute;width:6px;height:6px;margin:-3px;background:radial-gradient(circle,#fffef4 20%,#ffdf99 55%,#ffb961 100%);clip-path:polygon(50% 0,61% 37%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 37%);opacity:0}.ces-burst i:nth-child(3){width:8px;height:8px;margin:-4px}
+.ces-meteor::before{content:'';position:absolute;left:100%;width:4px;height:4px;margin:-.5px 0 0 -1px;border-radius:50%;background:#fff8e9;box-shadow:0 0 4px #ffefda}
+.ces-inline[data-twinkle='1'] .ces-glint>.ces-star__dot{animation:ces-glint var(--ces-glint-period,2.5s) ease-in-out var(--ces-glint-delay,0s) infinite}@keyframes ces-glint{0%,68%,100%{scale:1;filter:brightness(.9)}84%{scale:1.45;filter:brightness(1.35) drop-shadow(0 0 2px #fff)}}
+.ces-inline[data-energy='0'] .ces-far-star,.ces-inline[data-energy='0'] .ces-glint>.ces-star__dot{animation-play-state:paused}.ces-inline[data-energy='0'] .ces-effects{visibility:hidden}
+.ces-inline[data-twinkle='1'] .ces-glint>.ces-star__dot::after{content:'';position:absolute;left:50%;top:50%;width:7px;height:7px;transform:translate(-50%,-50%);background:#fff8ff;clip-path:polygon(50% 0,57% 42%,100% 50%,57% 58%,50% 100%,43% 58%,0 50%,43% 42%);animation:ces-glint-rays var(--ces-glint-period) ease-in-out var(--ces-glint-delay) infinite}@keyframes ces-glint-rays{0%,68%,100%{opacity:0}84%{opacity:.7}}.ces-inline[data-energy='0'] .ces-glint>.ces-star__dot::after{animation-play-state:paused}
+.ces-set__effects{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px 4px;margin:0;padding:6px 0;border:0}.ces-set__effects legend{padding:0}
 @keyframes ces-star-sweep{0%{transform:translate3d(0,0,0);opacity:0}6%{opacity:1}94%{opacity:1}100%{transform:translate3d(-100%,0,0);opacity:0}}
 .ces-energy__sweep{position:absolute;inset:0;background:linear-gradient(100deg,transparent 18%,rgba(255,255,255,.30) 50%,transparent 82%);transform:translateX(100%);animation:ces-sweep 2.4s linear infinite}
 @keyframes ces-sweep{0%{transform:translateX(100%)}100%{transform:translateX(-100%)}}
 body[data-ds-dark-theme] .ces-star__dot{background:#f5f3ff;box-shadow:0 0 5px rgba(216,180,254,.95)}
+.ces-inline[data-shape='diamond'] .ces-star__dot{border-radius:0;transform:scale(var(--ces-b,1)) rotate(45deg)}
+.ces-inline[data-shape='spark'] .ces-star__dot{width:6px;height:6px;margin:-1.5px 0 0 -3px;border-radius:0;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
+.ces-inline[data-shape='glyph'] .ces-star__dot{width:auto;height:auto;margin:0;top:50%;background:none;box-shadow:none;color:white;font:8px/1 system-ui;white-space:pre;transform:translate(-50%,-50%) scale(var(--ces-b,1))}
+.ces-inline[data-shape='glyph'] .ces-star__dot::before{content:attr(data-symbol)}
+.ces-hint{position:fixed;z-index:2147482999;pointer-events:none;max-width:calc(100vw - 16px);box-sizing:border-box;padding:5px 9px;border-radius:7px;background:var(--dsw-alias-bg-base,Canvas);color:var(--dsw-alias-label-pri,CanvasText);border:1px solid rgba(127,127,127,.28);box-shadow:0 2px 8px rgba(0,0,0,.2);font:12px/1.4 system-ui}
+.ces-set{max-height:calc(100vh - 16px);overflow:auto}.ces-set input[type='text']{width:5em}.ces-set input[type='color']{width:40px;height:24px;padding:1px;cursor:pointer}
 @media (prefers-reduced-motion: reduce){.ces-energy{transition:none}.ces-energy__sweep{display:none}}
 .ces-set{position:fixed;z-index:2147483000;min-width:252px;max-width:340px;padding:10px 12px;border-radius:10px;box-sizing:border-box;background:var(--dsw-alias-bg-base,#fff);color:var(--dsw-alias-label-pri,#1b1c20);border:1px solid rgba(127,127,127,.28);box-shadow:0 12px 32px rgba(0,0,0,.24);font:13px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif}
 .ces-set__title{font-weight:600;margin:0 0 6px 0}
@@ -56,50 +73,62 @@ body[data-ds-dark-theme] .ces-star__dot{background:#f5f3ff;box-shadow:0 0 5px rg
 .ces-set__group{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
 .ces-set__group label{display:flex;gap:6px;align-items:center;cursor:pointer}
 .ces-set__actions{display:flex;justify-content:space-between;gap:8px}
+.ces-set__appearance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px;padding:8px;border:1px solid rgba(127,127,127,.3);border-radius:7px}.ces-set__appearance legend{padding:0 4px}.ces-set__appearance .ces-set__group{margin:0}.ces-set__appearance label:has(input[type=color]){flex-direction:column;gap:2px}.ces-set__appearance [role=radiogroup]{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}.ces-set__appearance .ces-set__row,.ces-set__appearance .ces-set__group:has(input[type=text]){grid-column:1/-1}.ces-set__appearance>button{grid-column:1/-1;justify-self:start}
 .ces-set button{cursor:pointer;font:inherit;color:inherit;padding:4px 10px;border-radius:6px;border:1px solid rgba(127,127,127,.35);background:transparent}
 .ces-set button:hover{background:rgba(127,127,127,.14)}
 body[data-ds-dark-theme] .ces-set{background:var(--dsw-alias-bg-base,#24262c);color:var(--dsw-alias-label-pri,#e8e9ec)}
 .ces-inline[data-reached-ticks='dim'] .ces-tick[data-on='1']{background:rgba(128,128,128,.30);background:color-mix(in srgb,var(--dsw-alias-label-primary,#0f1115) 26%,transparent)}
 .ces-inline[data-reached-ticks='hidden'] .ces-tick[data-on='1']{display:none}
+/* 仅预览页模拟 DSH 截图里约 42 px 宽、15 px 圆角的旋钮。 */
+.preview-card .ces-track{border-radius:17px}
+.preview-card .ces-knob{border-radius:15px}
+.embedded-settings{margin-top:18px}
+.embedded-settings .ces-set{position:static;width:100%;min-width:0;max-width:none;max-height:none;padding:18px;box-shadow:none;border-radius:18px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);overflow:visible}
+.embedded-settings .ces-set__title{font-size:19px;font-weight:650}
+.settings-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px;margin:12px 0}
+.settings-controls .ces-set__appearance{padding:10px;margin:0;min-width:0}
+.embedded-settings .ces-set__group label{min-height:25px}
+.embedded-settings .ces-set__actions{justify-content:space-between;align-items:center;flex-wrap:wrap}
+@media (max-width:550px){.settings-controls{grid-template-columns:minmax(0,1fr);gap:6px}.embedded-settings .ces-set{padding:14px}.mock-composer{margin-right:2px}}
 </style>
 </head>
-<body>
-<div class="stage">
-  <div class="note">
-    这是 <b>观感预览</b>（静态复刻）：CSS 与拖动数学都是从 <code>lib/client.js</code> 抽取的真代码，
-    注入手法也与插件一致（同样 4 个内联样式 + append 一个容器）。<b>拖到最右</b>看最高档能量层。
-    注意输入框那一行<b>不再有任何东西</b>——控制项只在官方菜单的「推理等级」那一行里。
-  </div>
-
-  <div class="mock-menu" role="menu" aria-label="模型与推理等级">
-    <button class="mock-cell" role="menuitem" type="button" id="modelRow">
-      <span class="mock-cellLabel">模型</span>
-      <span class="mock-cellValue">DeepSeek-V41-Flash</span>
-      <svg class="mock-chev" viewBox="0 0 17 17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 4 11 8.5 6.5 13"></path></svg>
-    </button>
-    <button class="mock-cell" role="menuitem" type="button" id="effortRow">
-      <span class="mock-cellLabel">推理等级</span>
-      <span class="mock-cellValue" id="effortValue">High</span>
-      <svg class="mock-chev" viewBox="0 0 17 17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 4 11 8.5 6.5 13"></path></svg>
-    </button>
-  </div>
-
-  <div class="mock-composer">
-    <button class="mock-trigger" type="button" id="seat">
-      <span class="mock-triggerLabel">DeepSeek-V41-Flash</span>
-      <span class="mock-triggerEffort" id="seatEffort">High</span>
-      <svg class="mock-chev" viewBox="0 0 17 17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 4 11 8.5 6.5 13" transform="rotate(90 8.5 8.5)"></path></svg>
-    </button>
-    <span class="mock-send"></span>
-  </div>
-
-  <div class="controls">
-    <button id="theme">切换浅色/深色</button>
-    <button id="levels4">4 档（Off/Low/High/Max）</button>
-    <button id="levels2">2 档（High/Max）</button>
-    <button id="levels6">6 档（含 minimal/xhigh）</button>
-  </div>
-</div>
+<body data-ds-dark-theme>
+<main class="stage">
+  <header class="page-head">
+    <h1>推理等级滑条试玩</h1>
+    <button id="theme" type="button" aria-pressed="false">浅色主题</button>
+  </header>
+  <section class="frame" aria-label="滑条预览">
+    <p class="note">拖动试试手感。下方的设置会立即应用到这条滑条。</p>
+    <div class="preview-card">
+      <div class="mock-menu">
+        <div class="mock-cell">
+          <span class="mock-cellLabel">模型</span>
+          <span class="mock-cellValue">DeepSeek-V4.1-Flash</span>
+        </div>
+        <div class="mock-cell" id="effortRow">
+          <span class="mock-cellLabel" id="effortLabel">推理等级</span>
+          <span class="mock-cellValue" id="effortValue">High</span>
+        </div>
+      </div>
+      <div class="mock-composer">
+        <div class="mock-trigger" id="seat">
+          <span class="mock-triggerLabel">DeepSeek-V4.1-Flash</span>
+          <span class="mock-triggerEffort" id="seatEffort">High</span>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <label for="levels">档位示例</label>
+      <select id="levels">
+        <option value="4">四档 · Off / Low / High / Max</option>
+        <option value="2">两档 · High / Max</option>
+        <option value="6">六档 · Off 至 Max</option>
+      </select>
+    </div>
+  </section>
+  <div class="embedded-settings" id="settings"></div>
+</main>
 
 <script>
 /* ── 以下函数体从 lib/client.js 抽取（数学与真插件逐字一致）── */
@@ -135,15 +164,203 @@ function rgbOf(color) {
       return "rgb(" + color[0] + "," + color[1] + "," + color[2] + ")";
     }
 
-function fillColorFor(pct) {
-      var t = clamp01(pct);
-      if (t <= ENERGY_START) return rgbOf(COLOR_BLUE);
-      if (t <= ENERGY_END) return rgbOf(mixColor(COLOR_BLUE, COLOR_VIOLET, (t - ENERGY_START) / (ENERGY_END - ENERGY_START)));
-      return rgbOf(mixColor(COLOR_VIOLET, COLOR_DEEP, (t - ENERGY_END) / (1 - ENERGY_END)));
+function paletteFor(settings) {
+      if (!settings.customPalette && settings.startColor === "#4d93f8" && settings.midColor === "#9333ea" && settings.endColor === "#4c1d95") return null;
+      function channels(hex) { return [1, 3, 5].map(function (i) { return parseInt(hex.slice(i, i + 2), 16); }); }
+      return { start: channels(settings.startColor), mid: channels(settings.midColor), end: channels(settings.endColor) };
     }
 
-function fillBackgroundFor(pct) {
-      return "linear-gradient(90deg, " + rgbOf(COLOR_BLUE) + ", " + fillColorFor(pct) + ")";
+function fillChannelsFor(pct, palette) {
+      var t = clamp01(pct);
+      var start = palette ? palette.start : COLOR_BLUE;
+      var mid = palette ? palette.mid : COLOR_VIOLET;
+      var end = palette ? palette.end : COLOR_DEEP;
+      if (t <= ENERGY_START) return start;
+      if (t <= ENERGY_END) return mixColor(start, mid, (t - ENERGY_START) / (ENERGY_END - ENERGY_START));
+      return mixColor(mid, end, (t - ENERGY_END) / (1 - ENERGY_END));
+    }
+
+function levelColorsFor(pct, level, palette) {
+      var channels = palette ? fillChannelsFor(pct, palette) : mixColor(COLOR_BLUE, COLOR_TEXT_VIOLET, energyFor(pct));
+      return { text: isOffLevel(level) ? "" : rgbOf(channels), glow: palette ? channels.join(",") : "168,85,247" };
+    }
+
+function seatRingShadow(energy, color) {
+      var alpha = Math.round((0.16 + 0.34 * energy) * 100);
+      return "inset 0 0 0 1px color-mix(in srgb, " + color + " " + alpha + "%, transparent),"
+        + " 0 0 " + Math.round(energy * 16) + "px color-mix(in srgb, " + color + " 50%, transparent)";
+    }
+
+function cssVariable(el, key, value) {
+      if (el.style.setProperty) el.style.setProperty(key, value);
+      else el.style[key] = value;
+    }
+
+function paintPosition(parts, pct, count, palette) {
+      var offset = knobOffsetOf(pct);
+      var energy = energyFor(pct);
+      parts.starEnergy = energy;
+      parts.knob.style.left = offset;
+      if (parts.burst && !parts.burst.style.left) cssVariable(parts.burstPlane, "--ces-live-knob", offset);
+      parts.fill.style.width = parts.energy.style.width = parts.stars.style.width = offset;
+      parts.fill.style.background = fillBackgroundFor(pct, palette);
+      parts.root.setAttribute("data-energy", energy > 0 ? "1" : "0");
+      cssVariable(parts.root, "--ces-energy", String(energy));
+      parts.stars.style.opacity = starLayerOpacityFor(pct).toFixed(3);
+      var anchor = count > 1 ? pctFromIndex(1, count) : 0;
+      var progress = anchor < 1 ? clamp01((pct - anchor) / (1 - anchor)) : pct;
+      var glow = 0.45 + 0.55 * progress;
+      parts.starGlow = glow;
+      var rate = speedFor(pct);
+      if (parts.farStars.length) {
+        var t = clamp01((pct - ENERGY_END) / (1 - ENERGY_END));
+        var farRate = rate * (.32 + .28 * t * t * (3 - 2 * t));
+        for (var k = 0; k < parts.farStars.length; k++) setStarRate(parts.farStars[k], farRate);
+      }
+      for (var i = 0; i < parts.particles.length; i++) {
+        var p = parts.particles[i];
+        p.visibility = clamp01((progress - p.rank / parts.particles.length) / 0.22);
+        paintStar(p, glow);
+        setStarRate(p, rate);
+      }
+    }
+
+function setStarRate(star, rate) {
+      if (typeof star.el.getAnimations !== "function") return;
+      if (!star.animations || !star.animations.length) star.animations = star.el.getAnimations();
+      for (var i = 0; i < star.animations.length; i++) {
+        var animation = star.animations[i];
+        if (animation.playbackRate !== rate) animation.playbackRate = rate;
+      }
+    }
+
+function starSlot(el, dot, index) {
+      return {
+        el: el, dot: dot, index: index, rank: index, lap: 0,
+        band: Math.min(3, Math.floor((PARTICLES[index].y - 8) / 21)),
+        brightness: starBrightnessFor(index), visibility: 0, animations: null
+      };
+    }
+
+function paintStar(slot, glow) {
+      var brightness = (slot.brightness * glow).toFixed(3);
+      if (brightness !== slot.b) {
+        slot.b = brightness;
+        cssVariable(slot.dot, "--ces-b", brightness);
+        slot.dot.setAttribute("data-brightness", brightness);
+      }
+      var opacity = (slot.visibility * (0.7 + 0.3 * slot.brightness)).toFixed(3);
+      if (slot.opacity !== opacity) {
+        slot.opacity = opacity;
+        slot.dot.style.opacity = opacity;
+      }
+    }
+
+function nextStarPass(parts, event) {
+      if (!parts || event.animationName !== "ces-star-sweep") return;
+      var stars = parts.particles;
+      var slot = stars.find(function (p) { return p.el === event.target; });
+      if (!slot) return;
+      var turn = slot.index + (++slot.lap) * stars.length;
+      if (parts.meteor && parts.starEnergy > 0 && slot.index === 0 && slot.lap % 3 === 1) {
+        parts.meteor.style.top = (30 + 40 * starHash01(turn, 45)) + "%";
+        playStarEffect(parts.meteor, [
+          { transform:"translateX(0%)", opacity:0 },
+          { transform:"translateX(-12%)", opacity:1, offset:.12 },
+          { transform:"translateX(-85%)", opacity:1, offset:.85 },
+          { transform:"translateX(-100%)", opacity:0 }
+        ], 780);
+      }
+      // 分成四段，优先补到较稀的一段；段内的位置每一趟重新取样。
+      var population = [0, 0, 0, 0];
+      for (var i = 0; i < stars.length; i++) population[stars[i].band] += 1 + stars[i].visibility;
+      var first = (slot.band + 1 + Math.floor(starHash01(turn, 73) * 3)) % 4;
+      var band = first;
+      for (var j = 1; j < 4; j++) {
+        var candidate = (first + j) % 4;
+        if (candidate !== slot.band && population[candidate] < population[band]) band = candidate;
+      }
+      slot.band = band;
+      slot.el.style.top = (8 + 21 * (band + starHash01(turn, 113))).toFixed(2) + "%";
+      slot.brightness = (starBrightnessFor(slot.index) + starBrightnessFor(turn)) / 2;
+      paintStar(slot, parts.starGlow);
+
+      // 两颗都隐藏时才交换出现顺序，下一次升档能补入不同的星。
+      if (slot.visibility === 0) {
+        var peer = stars[(slot.index + 1 + Math.floor(starHash01(turn, 97) * (stars.length - 1))) % stars.length];
+        if (peer.visibility === 0) {
+          var rank = slot.rank;
+          slot.rank = peer.rank;
+          peer.rank = rank;
+        }
+      }
+    }
+
+function playStarEffect(el, keyframes, duration) {
+      if (typeof el.animate !== "function") return;
+      el.getAnimations().forEach(function (animation) { animation.cancel(); });
+      el.animate(keyframes, { duration: duration, easing: "linear" });
+    }
+
+function effectElement(parent, part, className) {
+      var el = document.createElement("span");
+      el.className = className;
+      el.setAttribute("data-ces-part", part);
+      parent.appendChild(el);
+      return el;
+    }
+
+function syncParticleEffects(parts, settings) {
+      var host = parts.effectsHost;
+      function layer(host, enabled, name, className, populate) {
+        var el = host.querySelector('[data-ces-part="' + name + '"]');
+        if (!enabled) { if (el) el.remove(); return null; }
+        if (!el) {
+          el = effectElement(host, name, className);
+          if (populate) populate(el);
+        }
+        return el;
+      }
+      var field = layer(host, settings.effectDepth, "far-field", "ces-far-field", function (field) {
+        for (var i = 0; i < 8; i++) {
+          var star = effectElement(field, "far-star", "ces-far-star");
+          var duration = starDurationFor(i);
+          star.style.top = (8 + 83 * starHash01(i, 113)) + "%";
+          star.style.animationDuration = duration + "s";
+          star.style.animationDelay = starDelayFor(i, duration) + "s";
+        }
+      });
+      parts.farStars = field ? Array.from(field.children, function (el) { return { el: el, animations: null }; }) : [];
+      parts.meteor = layer(host, settings.effectMeteor, "meteor", "ces-meteor");
+      parts.burst = layer(parts.burstPlane, settings.effectBurst, "burst", "ces-burst", function (burst) {
+        for (var i = 0; i < 5; i++) burst.appendChild(document.createElement("i"));
+      });
+      parts.root.setAttribute("data-twinkle", settings.effectTwinkle ? "1" : "0");
+    }
+
+function burstOnEntry(parts, previous, next, count) {
+      if (!parts || !parts.burst || count < 2 || previous == null || previous === next || next !== count - 1) return;
+      // 从已点亮的区段起跳时，记录这一瞬间的旋钮位置；从最左端起跳则随旋钮露出。
+      parts.burst.style.left = parts.starEnergy > 0 ? parts.knob.style.left : "";
+      var sparks = parts.burst.children;
+      for (var i = 0; i < sparks.length; i++) {
+        var y = (i - 2) * 5;
+        var x = -42 + Math.abs(i - 2) * 12;
+        playStarEffect(sparks[i], [
+          { transform: "translate(0,0) scale(.55)", opacity: 0 },
+          { transform: "translate(" + x * .22 + "px," + y * .22 + "px) scale(1)", opacity: 1, offset: .10 },
+          { transform: "translate(" + x * .76 + "px," + y * .76 + "px) scale(.88)", opacity: .95, offset: .48 },
+          { transform: "translate(" + x + "px," + y + "px) scale(.38)", opacity: 0 }
+        ], 520 - 16 * Math.abs(i - 2));
+      }
+    }
+
+function fillColorFor(pct, palette) {
+      return rgbOf(fillChannelsFor(pct, palette));
+    }
+
+function fillBackgroundFor(pct, palette) {
+      return "linear-gradient(90deg, " + rgbOf(palette ? palette.start : COLOR_BLUE) + ", " + fillColorFor(pct, palette) + ")";
     }
 
 function energyFor(pct) {
@@ -151,7 +368,9 @@ function energyFor(pct) {
     }
 
 function speedFor(pct) {
-      return Math.min(2, Math.max(0.35, 3 * clamp01(pct) - 1));
+      // ⚠️ 2026-11-11：下限从 0.35 提到 0.55 ✓ —— 左侧不再"慢得像停住"，最高仍 2× ✓。
+      //    （用户反馈"速度偏慢"✓：0.35 时 2s 基准会被拉到 ~5.7s ✗）
+      return Math.min(2, Math.max(0.55, 3 * clamp01(pct) - 1));
     }
 
 function particleCountFor(pct) {
@@ -171,9 +390,9 @@ function starBrightnessFor(index) {
     }
 
 function starDurationFor(index, speedFactor) {
-      var speed = Math.min(MAX_SPEED_FACTOR, Math.max(0.35, typeof speedFactor === "number" ? speedFactor : MAX_SPEED_FACTOR));
+      // 各星之间只差 ±8%（错峰，避免整齐划一地一起跑 ✓）
       var spread = 1 - STARFIELD_DURATION_SPREAD + 2 * STARFIELD_DURATION_SPREAD * starHash01(index, 29);
-      return STARFIELD_DURATION_MEAN * MAX_SPEED_FACTOR / speed * spread;
+      return STARFIELD_DURATION_FIXED * spread;
     }
 
 function starDelayFor(index, duration) {
@@ -193,46 +412,6 @@ function knobOffsetOf(pct) {
       return "calc(" + KNOB_RADIUS + "px + " + t + " * (100% - " + KNOB_RADIUS * 2 + "px))";
     }
 
-function buildParticles() {
-      var count = 22;
-      var out = [];
-      var i;
-      for (i = 0; i < count; i += 1) {
-        out.push({ y: 0, phase: (i + 1) * GOLDEN_RATIO % 1 });
-      }
-      // 相位排名：黄金比序列里排名相邻 = 在轨道上位置相邻
-      var byPhase = [];
-      for (i = 0; i < count; i += 1) byPhase.push(i);
-      byPhase.sort(function (a, b) {
-        return out[a].phase - out[b].phase;
-      });
-      // 高度槽：找一个满足"相位相邻至少差 MIN_HEIGHT_SLOTS 槽"的确定性随机排列
-      var slots = null;
-      for (var salt = 71; salt < 4000 && slots === null; salt += 1) {
-        var candidate = [];
-        for (i = 0; i < count; i += 1) candidate.push(i);
-        candidate.sort(function (a, b) {
-          var ha = starHash01(a, salt);
-          var hb = starHash01(b, salt);
-          return ha === hb ? a - b : ha - hb;
-        });
-        var ok = true;
-        for (var k = 1; k < count && ok; k += 1) {
-          if (Math.abs(candidate[k] - candidate[k - 1]) < MIN_HEIGHT_SLOTS) ok = false;
-        }
-        if (ok) slots = candidate;
-      }
-      if (slots === null) {
-        // 兜底：步长 5 与 22 互质 → 一定是排列，且相邻槽恒差 5（≥ MIN_HEIGHT_SLOTS）
-        slots = [];
-        for (i = 0; i < count; i += 1) slots.push(i * 5 % count);
-      }
-      for (var rank = 0; rank < count; rank += 1) {
-        out[byPhase[rank]].y = 8 + (slots[rank] / (count - 1)) * 84;
-      }
-      return out;
-    }
-
 function isOffLevel(level) {
       if (!level) return false;
       var candidates = [level.id, level.name];
@@ -244,9 +423,8 @@ function isOffLevel(level) {
       return false;
     }
 
-function valueColorFor(pct, level) {
-      if (isOffLevel(level)) return "";
-      return rgbOf(mixColor(COLOR_BLUE, COLOR_TEXT_VIOLET, energyFor(pct)));
+function valueColorFor(pct, level, palette) {
+      return levelColorsFor(pct, level, palette).text;
     }
 
 function clampAbs(value, limit) {
@@ -255,6 +433,12 @@ function clampAbs(value, limit) {
     }
 
 function motionStep(m, dt, p) {
+      if (p.followRate) {
+        m.x += (m.target - m.x) * (1 - Math.exp(-p.followRate * dt));
+        m.v = m.a = 0;
+        if (motionSettled(m, p)) m.x = m.target;
+        return m;
+      }
       // 1) 由**位置误差**算出「期望速度」——两个映射取小：
       //    · K·|e|        ：线性"位置→速度"映射，**这是为连续力律设计的**
       //    · √(2·A·|e|)   ：刹车预测上限（"以当前距离最多还能多快"）
@@ -330,6 +514,7 @@ function normalizeSettings(raw) {
       var schema = (typeof SETTINGS_SCHEMA === "undefined") ? [] : SETTINGS_SCHEMA;
       var out = schemaDefaults();
       var source = (raw && typeof raw === "object") ? raw : {};
+      out.customPalette = source.customPalette === true;
       for (var i = 0; i < schema.length; i += 1) {
         var item = schema[i];
         var value = source[item.key];
@@ -340,6 +525,15 @@ function normalizeSettings(raw) {
           }
         } else if (item.kind === "switch") {
           if (typeof value === "boolean") out[item.key] = value;
+        } else if (item.kind === "color") {
+          if (typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value)) out[item.key] = value.toLowerCase();
+        } else if (item.kind === "glyph") {
+          if (typeof value === "string" && value.trim()) {
+            var symbol = value.trim().slice(0, 32);
+            out[item.key] = typeof Intl.Segmenter === "function"
+              ? new Intl.Segmenter().segment(symbol)[Symbol.iterator]().next().value.segment
+              : Array.from(symbol)[0];
+          }
         } else if (item.kind === "range") {
           var n = typeof value === "number" ? value : parseFloat(value);
           var scale = item.scale || 1;
@@ -354,7 +548,7 @@ function normalizeSettings(raw) {
 
 function schemaDefaults() {
       var schema = (typeof SETTINGS_SCHEMA === "undefined") ? [] : SETTINGS_SCHEMA;
-      var out = {};
+      var out = { customPalette: false };
       for (var i = 0; i < schema.length; i += 1) {
         var item = schema[i];
         if (item.default !== undefined) { out[item.key] = item.default; continue; }
@@ -374,15 +568,262 @@ function settingsKey() { return (typeof SETTINGS_KEY === "undefined") ? "dsh-cod
 
 function settingsEventName() { return (typeof SETTINGS_EVENT === "undefined") ? "dsh-codex-effort-slider:settings" : SETTINGS_EVENT; }
 
+function writeSettings(patch) {
+      var cur = readSettings();
+      var merged = {};
+      for (var k in cur) if (Object.prototype.hasOwnProperty.call(cur, k)) merged[k] = cur[k];
+      if (patch && typeof patch === "object") {
+        for (var k2 in patch) if (Object.prototype.hasOwnProperty.call(patch, k2)) merged[k2] = patch[k2];
+        if (patch.customPalette === undefined && (patch.startColor || patch.midColor || patch.endColor)) merged.customPalette = true;
+      }
+      var next = normalizeSettings(merged);
+      next.v = (typeof SETTINGS_VERSION === "undefined") ? 3 : SETTINGS_VERSION;
+      cacheSet(next);
+      try {
+        if (typeof localStorage !== "undefined" && localStorage) localStorage.setItem(settingsKey(), JSON.stringify(next));
+      } catch (error) { /* 存不下只影响"下次还记不记得" */ }
+      try {
+        if (typeof window !== "undefined" && typeof window.dispatchEvent === "function" && typeof CustomEvent === "function") {
+          window.dispatchEvent(new CustomEvent(settingsEventName(), { detail: next }));
+        }
+      } catch (error) { /* 广播失败无妨 */ }
+      return next;
+    }
+
+function renderKind(item, value, esc) {
+      var key = item.key;
+      if (item.kind === "color" || item.kind === "glyph") {
+        var type = item.kind === "color" ? 'type="color"' : 'type="text" maxlength="32"';
+        return '<div class="ces-set__group"><label>' + esc(item.label) + ' <input ' + type +
+          ' data-ces-key="' + esc(key) + '" value="' + esc(value) + '"></label></div>';
+      }
+      if (item.kind === "radio") {
+        var opts = "";
+        for (var i = 0; i < item.options.length; i += 1) {
+          var o = item.options[i];
+          opts += '<label><input type="radio" name="ces-' + esc(key) + '" data-ces-key="' + esc(key) + '" value="' + esc(o.value) + '"' +
+            (value === o.value ? " checked" : "") + '> ' + esc(o.label) + '</label>';
+        }
+        return '<div class="ces-set__group" role="radiogroup" aria-label="' + esc(item.group || item.label) + '">' +
+          (item.group ? '<div class="ces-set__row">' + esc(item.group) + '</div>' : "") + opts + '</div>';
+      }
+      if (item.kind === "switch") {
+        return '<div class="ces-set__group"><label><input type="checkbox" data-ces-key="' + esc(key) + '"' +
+          (value === true ? " checked" : "") + '> ' + esc(item.label) + '</label></div>';
+      }
+      if (item.kind === "range") {
+        var shown = Math.round((value || 0) * (item.scale || 1));
+        return '<div class="ces-set__group"><label class="ces-set__range">' + esc(item.label) +
+          ' <input type="range" data-ces-key="' + esc(key) + '" data-ces-scale="' + esc(item.scale || 1) + '"' +
+          ' min="' + esc(item.min) + '" max="' + esc(item.max) + '" step="' + esc(item.step || 1) + '" value="' + esc(shown) + '">' +
+          ' <span data-ces-val="' + esc(key) + '"></span></label></div>';
+      }
+      return "";   // 未知 kind：安静跳过（旧版本遇到新控件不崩）
+    }
+
+function buildSettingsPanel() {
+      disposeSettingsPanel();   // 插件可能被加载多次：每次清掉旧面板再建，保证唯一且最新
+      var esc = function (v) {
+        return String(v === undefined || v === null ? "" : v)
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      };
+      var s = readSettings();
+      var schema = (typeof SETTINGS_SCHEMA === "undefined") ? [] : SETTINGS_SCHEMA;
+      var body = "";
+      var appearance = "";
+      var effects = "";
+      for (var i = 0; i < schema.length; i += 1) {
+        var control = renderKind(schema[i], s[schema[i].key], esc);
+        if (schema[i].effect) effects += control;
+        else if (schema[i].appearance) appearance += control;
+        else body += control;
+      }
+
+      var panel = document.createElement("div");
+      panel.className = "ces-set";
+      panel.setAttribute("role", "dialog");
+      panel.setAttribute("aria-label", "推理等级滑条 · 设置");
+      panel.setAttribute("tabindex", "-1");
+      panel.style.display = "none";
+      panel.innerHTML =
+        '<div class="ces-set__title">滑条设置</div>' +
+        '<div class="ces-set__row" data-ces-system></div>' +
+        body + '<fieldset class="ces-set__appearance"><legend>外观</legend>' + appearance +
+        '<fieldset class="ces-set__effects"><legend>粒子效果（可叠加）</legend>' + effects + '</fieldset>' +
+        '<button type="button" data-ces-appearance-reset>恢复默认外观</button></fieldset>' +
+        '<div class="ces-set__actions">' +
+        '<button type="button" data-ces-trace>复制诊断</button>' +
+        '<button type="button" data-ces-reset>恢复默认</button>' +
+        '<button type="button" data-ces-close>关闭</button>' +
+        '</div>';
+
+      // 取色器可在预览时发 input，也可只在确认时发 change。
+      var applyFromInput = function (input) {
+        var key = input.getAttribute("data-ces-key");
+        if (!key) return;
+        var schema = (typeof SETTINGS_SCHEMA === "undefined") ? [] : SETTINGS_SCHEMA;
+        var item = null;
+        for (var i = 0; i < schema.length; i += 1) if (schema[i].key === key) { item = schema[i]; break; }
+        if (item === null) return;
+        if (item.kind === "color") {
+          var current = readSettings();
+          if (current.customPalette && current[key] === input.value.toLowerCase()) return;
+        }
+        var patch = {};
+        if (item.kind === "switch") patch[key] = input.checked === true;
+        else if (item.kind === "range") patch[key] = parseFloat(input.value) / (item.scale || 1);
+        else patch[key] = input.value;
+        writeSettings(patch);
+        syncSettingsPanel();   // 任何改动都刷新：让依赖联动立刻生效
+      };
+      panel.addEventListener("input", function (event) {
+        if (event.target.type !== "text") applyFromInput(event.target);
+      });
+      panel.addEventListener("change", function (event) {
+        if (event.target.type === "text" || event.target.type === "color") applyFromInput(event.target);
+      });
+      panel.addEventListener("click", function (event) {
+        var el = event.target;
+        if (!el || typeof el.hasAttribute !== "function") return;
+        if (el.hasAttribute("data-ces-trace")) {
+          var txt = dumpTrace();
+          var btn = el;
+          try {
+            if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(txt);
+              btn.textContent = "已复制 ✓";
+            } else {
+              btn.textContent = "无法复制";
+            }
+          } catch (error) { btn.textContent = "无法复制"; }
+          setTimeout(function () { btn.textContent = "复制诊断"; }, 1500);
+        }
+        if (el.hasAttribute("data-ces-appearance-reset")) {
+          var patch = { customPalette: false };
+          schema.forEach(function (item) { if (item.appearance) patch[item.key] = item.default; });
+          writeSettings(patch);
+          syncSettingsPanel();
+        }
+        if (el.hasAttribute("data-ces-reset")) { writeSettings(schemaDefaults()); syncSettingsPanel(); }
+        if (el.hasAttribute("data-ces-close")) closeSettingsPanel();
+      });
+      panel.addEventListener("mousedown", function (event) { event.stopPropagation(); });
+
+      document.body.appendChild(panel);
+      settingsUiState.panel = panel;
+      return panel;
+    }
+
+function disposeSettingsPanel() {
+      try {
+        if (typeof document === "undefined") return;
+        var stale = document.querySelectorAll(".ces-set");
+        for (var i = 0; i < stale.length; i += 1) {
+          if (stale[i].parentNode) stale[i].parentNode.removeChild(stale[i]);
+        }
+      } catch (error) { /* 清理失败不致命 */ }
+      settingsUiState.panel = null;
+    }
+
+function syncSettingsPanel() {
+      var panel = settingsUiState.panel;
+      if (!panel) return;
+      var s = readSettings();
+      var schema = (typeof SETTINGS_SCHEMA === "undefined") ? [] : SETTINGS_SCHEMA;
+      for (var i = 0; i < schema.length; i += 1) {
+        var item = schema[i];
+        var input = panel.querySelector('[data-ces-key="' + item.key + '"]');
+        if (item.kind === "radio") {
+          var radios = panel.querySelectorAll('[data-ces-key="' + item.key + '"]');
+          for (var r = 0; r < radios.length; r += 1) radios[r].checked = (radios[r].value === s[item.key]);
+        } else if ((item.kind === "color" || item.kind === "glyph") && input) {
+          if (input.value !== s[item.key]) input.value = s[item.key];
+          if (item.kind === "glyph") input.disabled = s.particleShape !== "glyph";
+        } else if (item.kind === "switch" && input) {
+          input.checked = s[item.key] === true;
+        } else if (item.kind === "range" && input) {
+          var shown = String(Math.round((s[item.key] || 0) * (item.scale || 1)));
+          if (input.value !== shown) input.value = shown;
+          input.disabled = item.dependsOn ? (s[item.dependsOn] !== true) : false;
+          var label = panel.querySelector('[data-ces-val="' + item.key + '"]');
+          if (label) label.textContent = input.disabled ? "已关闭" : (shown + (item.unit || ""));
+        }
+      }
+      var sys = panel.querySelector("[data-ces-system]");
+      if (sys) sys.textContent = "滑条手感由上方所选动画决定";
+    }
+
+function closeSettingsPanel() {
+      var panel = settingsUiState.panel;
+      if (!panel || panel.style.display === "none") return;
+      panel.style.display = "none";
+      try {
+        if (settingsUiState.anchorEl && typeof settingsUiState.anchorEl.focus === "function") settingsUiState.anchorEl.focus();
+      } catch (error) { /* 忽略 */ }
+    }
+
+function dumpTrace() {
+      try {
+        var buf = traceBuf.slice();
+        if (buf.length === 0) return "（还没有记录：请先在滑条上拖动/松手几次，再点这里）";
+        var samples = buf.filter(function (e) { return e && e.k === "s"; });
+        var jumps = [];
+        for (var i = 1; i < samples.length; i += 1) {
+          var d = Math.abs((samples[i].shown || 0) - (samples[i - 1].shown || 0));
+          if (d > 0.02) jumps.push({ at: i, d: Math.round(d * 1000) / 10, from: samples[i - 1], to: samples[i] });
+        }
+        jumps.sort(function (a, b) { return b.d - a.d; });
+        var lines = [];
+        lines.push("=== 滑条诊断 " + new Date().toISOString() + " ===");
+        lines.push("记录 " + buf.length + " 条（采样 " + samples.length + "）");
+        lines.push("动画模式 = " + readSettings().motion + " ; 系统减少动态 = " + systemReducedMotion());
+        lines.push("单帧跳变(>2%) 次数: " + jumps.length);
+        for (var j = 0; j < Math.min(8, jumps.length); j += 1) {
+          var x = jumps[j];
+          lines.push("  跳 " + x.d + "%  " + JSON.stringify({ from: x.from, to: x.to }));
+        }
+        var rel = buf.filter(function (e) { return e && e.k === "release"; });
+        lines.push("松手事件 " + rel.length + " 次，最后 3 次:");
+        for (var r = Math.max(0, rel.length - 3); r < rel.length; r += 1) lines.push("  " + JSON.stringify(rel[r]));
+        // 事件计数：一眼看出 endDrag / settle-clear / release 各发生了几次
+        var evCounts = {};
+        for (var ci = 0; ci < buf.length; ci += 1) { var kk = buf[ci] && buf[ci].k; if (kk) evCounts[kk] = (evCounts[kk] || 0) + 1; }
+        lines.push("事件计数: " + JSON.stringify(evCounts));
+        // 每个非采样事件的上下文（前 2 条 + 后 6 条）
+        var marks = [];
+        for (var mi = 0; mi < buf.length; mi += 1) { if (buf[mi] && buf[mi].k && buf[mi].k !== "s") marks.push(mi); }
+        for (var mj = Math.max(0, marks.length - 5); mj < marks.length; mj += 1) {
+          var mIdx = marks[mj];
+          lines.push("=== 事件 " + JSON.stringify(buf[mIdx]));
+          for (var mb = Math.max(0, mIdx - 2); mb < mIdx; mb += 1) lines.push("  前 " + JSON.stringify(buf[mb]));
+          for (var ma = mIdx + 1; ma < Math.min(buf.length, mIdx + 7); ma += 1) lines.push("  后 " + JSON.stringify(buf[ma]));
+        }
+        lines.push("--- 最后 120 条原始记录 ---");
+        var tail = buf.slice(-120);
+        for (var k = 0; k < tail.length; k += 1) lines.push(JSON.stringify(tail[k]));
+        return lines.join("\n");
+      } catch (error) {
+        return "诊断生成失败: " + String(error && error.message ? error.message : error);
+      }
+    }
+
+function systemReducedMotion() {
+      try {
+        return typeof window !== "undefined" && typeof window.matchMedia === "function" &&
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches === true;
+      } catch (error) { return false; }
+    }
+
 function motionMode() {
       var mode = readSettings().motion;
-      return mode === "quick" || mode === "fast" ? mode : "full";
+      return mode === "quick" || mode === "fast" || mode === "smooth" ? mode : "full";
     }
 
 function motionParamsForMode() {
       var mode = motionMode();
       if (mode === "quick") return MOTION_REDUCED;
       if (mode === "fast") return MOTION_FAST;
+      if (mode === "smooth") return MOTION_SMOOTH;
       return MOTION;
     }
 
@@ -400,18 +841,22 @@ function detentTargetIndex(pos, cur, count, third) {
    早先手写过，结果新增常量忘了加，预览页一按下就 ReferenceError 整页挂掉。
    手写清单与 constantNames 必须同步，这种"两处维护"迟早漏一侧。 */
 var ROW_PADDING_BLOCK = "10px";
-var TRACK_HEIGHT = 28;
-var KNOB_SIZE = 28;
-var KNOB_RADIUS = 14;
-var FILL_RADIUS = "border-radius:14px 0 0 14px";
-var SETTINGS_SCHEMA = [{"key":"motion","kind":"radio","group":"动画效果","label":"动画效果","default":"full","options":[{"value":"fast","label":"快速动画"},{"value":"quick","label":"简洁动画"},{"value":"full","label":"完整动画"}]},{"key":"reachedTicks","kind":"radio","group":"已到达档位的刻度点","label":"刻度点","default":"hidden","options":[{"value":"highlight","label":"亮白显示"},{"value":"dim","label":"与未到达同色"},{"value":"hidden","label":"隐藏"}]}];
+var TRACK_HEIGHT = 42;
+var KNOB_SIZE = 42;
+var KNOB_RADIUS = 21;
+var FILL_RADIUS = "border-radius:21px 0 0 21px";
+var SETTINGS_SCHEMA = [{"key":"motion","kind":"radio","group":"动画效果","label":"动画效果","default":"full","options":[{"value":"fast","label":"快速动画"},{"value":"quick","label":"简洁动画"},{"value":"full","label":"完整动画"},{"value":"smooth","label":"平滑吸附"}]},{"key":"reachedTicks","kind":"radio","group":"已到达档位的刻度点","label":"刻度点","default":"hidden","options":[{"value":"highlight","label":"亮白显示"},{"value":"dim","label":"与未到达同色"},{"value":"hidden","label":"隐藏"}]},{"key":"composerBar","kind":"switch","group":"模型按钮彩环","label":"在模型按钮外描一圈彩边","default":true},{"key":"startColor","appearance":true,"kind":"color","label":"起始色","default":"#4d93f8"},{"key":"midColor","appearance":true,"kind":"color","label":"中段色","default":"#9333ea"},{"key":"endColor","appearance":true,"kind":"color","label":"最高档颜色","default":"#4c1d95"},{"key":"particleShape","appearance":true,"kind":"radio","label":"粒子形状","group":"粒子形状","default":"dot","options":[{"value":"dot","label":"圆点"},{"value":"diamond","label":"菱形"},{"value":"spark","label":"四角星"},{"value":"glyph","label":"自定义符号"}]},{"key":"particleGlyph","appearance":true,"kind":"glyph","label":"粒子符号","default":"✦"},{"key":"effectMeteor","appearance":true,"effect":true,"kind":"switch","label":"偶发流星","default":false},{"key":"effectDepth","appearance":true,"effect":true,"kind":"switch","label":"远景小星","default":false},{"key":"effectTwinkle","appearance":true,"effect":true,"kind":"switch","label":"星光微闪","default":false},{"key":"effectBurst","appearance":true,"effect":true,"kind":"switch","label":"最高档星尘","default":false}];
 var SETTINGS_VERSION = 3;
 var SETTINGS_KEY = "dsh-codex-effort-slider.settings";
 var SETTINGS_EVENT = "dsh-codex-effort-slider:settings";
 var settingsCache = null;
+var settingsUiState = {"installed":false,"panel":null,"longPressTimer":null,"longPressOrigin":null,"anchorEl":null,"cacheListenerInstalled":false};
+var hintSeen = false;
+var traceBuf = [];
 var MOTION = {"K":20,"A":120,"k":40,"amax":240,"vmax":6,"epsX":0.0015,"epsV":0.02};
 var MOTION_REDUCED = {"K":40,"A":300,"k":40,"amax":200,"vmax":7,"epsX":0.0015,"epsV":0.02};
 var MOTION_FAST = {"K":60,"A":500,"k":60,"amax":300,"vmax":10,"epsX":0.0015,"epsV":0.02};
+var MOTION_SMOOTH = {"followRate":19,"epsX":0.0004,"epsV":0.01};
 var DETENT_THIRD = 0.3333333333333333;
 var RELEASE_PROJECT_S = 0;
 var POINTER_SPEED_EMA = 0.4;
@@ -420,6 +865,7 @@ var POINTER_SPEED_TAU = 0.03;
 var MAX_FRAME_DT = 0.05;
 var BASE_SPEEDUP = 4;
 var STARFIELD_DURATION_MEAN = 1.5;
+var STARFIELD_DURATION_FIXED = 2;
 var STARFIELD_DURATION_SPREAD = 0.08;
 var STARFIELD_MIN = 0.5;
 var GOLDEN_RATIO = 0.6180339887498949;
@@ -433,7 +879,7 @@ var COLOR_DEEP = [76,29,149];
 var COLOR_TEXT_VIOLET = [139,92,246];
 /* 星尘参数表：抽出来的 starDelayFor 会读 PARTICLES，这里必须真的建出来
    （少了它预览页会 ReferenceError 整个脚本挂掉 —— 生成期有守卫盯着这件事）。 */
-var PARTICLES = buildParticles();
+var PARTICLES = [{"y":52,"phase":0.6180339887498949},{"y":84,"phase":0.2360679774997898},{"y":64,"phase":0.8541019662496847},{"y":16,"phase":0.4721359549995796},{"y":92,"phase":0.09016994374947451},{"y":44,"phase":0.7082039324993694},{"y":76,"phase":0.3262379212492643},{"y":56,"phase":0.9442719099991592},{"y":88,"phase":0.5623058987490541},{"y":40,"phase":0.18033988749894903},{"y":36,"phase":0.7983738762488439},{"y":68,"phase":0.41640786499873883},{"y":48,"phase":0.03444185374863373},{"y":80,"phase":0.6524758424985286},{"y":32,"phase":0.27050983124842354},{"y":28,"phase":0.8885438199983184},{"y":60,"phase":0.5065778087482133},{"y":12,"phase":0.12461179749810825},{"y":72,"phase":0.7426457862480031},{"y":24,"phase":0.36067977499789805},{"y":20,"phase":0.978713763747793},{"y":8,"phase":0.5967477524976879}];
 var LEVELS = {
   "4": [{id:"off",name:"Off"},{id:"low",name:"Low"},{id:"high",name:"High"},{id:"max",name:"Max"}],
   "2": [{id:"high",name:"High"},{id:"max",name:"Max"}],
@@ -459,6 +905,8 @@ var track = document.createElement("div");
 track.className = "ces-track";
 track.setAttribute("role", "slider");
 track.setAttribute("tabindex", "0");
+track.setAttribute("aria-labelledby", "effortLabel");
+track.setAttribute("aria-valuemin", "0");
 var fill = document.createElement("div");
 fill.className = "ces-fill";
 var energy = document.createElement("div");
@@ -478,7 +926,7 @@ var valueSpan = document.getElementById("effortValue");
 var seatEffortSpan = document.getElementById("seatEffort");
 
 /* 星空（所有出现粒子的档位共用）：外层是整轨宽度的轨道（自己在横穿），内层圆点带亮度。 */
-var starDefs = buildParticles().map(function (p, i) {
+var starDefs = PARTICLES.map(function (p, i) {
   return { top: p.y, brightness: starBrightnessFor(i) };
 });
 /* 星星单独一层（与真组件同结构）：不跟星云淡入，否则 high 档会被星云的 0.5 透明度压暗。 */
@@ -490,40 +938,43 @@ starHost.style.inset = "0 auto 0 0";
 starHost.style.borderRadius = "999px";
 starHost.style.overflow = "hidden";
 starHost.style.pointerEvents = "none";
-track.appendChild(starHost);
+track.insertBefore(starHost, ticks);
+var effectsHost = effectElement(starHost, "effects", "ces-effects");
+effectsHost.setAttribute("aria-hidden", "true");
+var burstPlane = effectElement(track, "burst-plane", "ces-burst-plane");
+burstPlane.setAttribute("aria-hidden", "true");
+track.insertBefore(burstPlane, knob);
 var starEls = starDefs.map(function (def, i) {
   var star = document.createElement("span");
-  star.className = "ces-star";
+  star.className = i % 3 === 0 ? "ces-star ces-glint" : "ces-star";
+  star.style.setProperty("--ces-glint-period", (1.7 + 1.4 * starHash01(i, 47)) + "s");
+  star.style.setProperty("--ces-glint-delay", (-3 * starHash01(i, 79)) + "s");
   star.style.top = def.top + "%";
   var dot = document.createElement("span");
   dot.className = "ces-star__dot";
   dot.style.setProperty("--ces-b", def.brightness.toFixed(3));
   star.appendChild(dot);
-  star.style.display = "none";
+  var duration = starDurationFor(i);
+  star.style.animationDuration = duration.toFixed(3) + "s";
+  star.style.animationDelay = starDelayFor(i, duration).toFixed(3) + "s";
   starHost.appendChild(star);
   return star;
 });
 
-/** 速度随位置变化（保留）：MAX 1.5s、high 3s、左端 ~8.6s；各星只差 ±8%。
- *  时长/相位与生产一致：**直接内联**，不走 CSS 变量（变量会让负相位在真宿主里失效）。 */
-function applyParticles(pct) {
-  var count = particleCountFor(pct);
-  var speedFactor = speedFor(pct);
-  starHost.style.width = knobOffsetOf(pct);
-  starHost.style.opacity = String(starLayerOpacityFor(pct));
-  starEls.forEach(function (el, i) {
-    var duration = starDurationFor(i, speedFactor);
-    el.style.display = i < count ? "" : "none";
-    el.style.animationDuration = duration.toFixed(3) + "s";
-    el.style.animationDelay = starDelayFor(i, duration).toFixed(3) + "s";
-  });
-  starHost.setAttribute("data-count", String(count));
+var parts = { root:host, track:track, fill:fill, knob:knob, energy:energy, stars:starHost, effectsHost:effectsHost, burstPlane:burstPlane,
+  particles:starEls.map(function (el,i) { return starSlot(el, el.firstChild, i); }) };
+starHost.addEventListener("animationiteration", function (event) { nextStarPass(parts, event); });
+var palette;
+function applyAppearance() {
+  var settings = readSettings();
+  syncParticleEffects(parts, settings);
+  palette = paletteFor(settings);
+  host.dataset.shape = settings.particleShape;
+  host.dataset.motion = settings.motion === "smooth" ? "smooth" : settings.motion === "quick" ? "concise" : "full";
+  host.dataset.reachedTicks = settings.reachedTicks;
+  energy.style.background = palette ? "linear-gradient(90deg," + [settings.startColor,settings.midColor,settings.endColor].join(",") + ")" : "";
+  parts.particles.forEach(function (p) { p.dot.dataset.symbol = settings.particleGlyph; });
 }
-
-/* 系统开了「减少动态效果」时真插件用 title 说明原因；预览页照做 */
-var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-host.setAttribute("data-motion", reduced ? "reduced" : "full");
-if (reduced) track.title = "推理等级（系统「减少动态效果」已开启：粒子已放缓）";
 
 function renderTicks() {
   var levels = LEVELS[current];
@@ -537,30 +988,32 @@ function renderTicks() {
   });
 }
 
+var paintedIndex = -1;
 function render(pct) {
   var levels = LEVELS[current];
   var shownPct = typeof pct === "number" ? pct : pctFromIndex(index, levels.length);
   var strength = energyFor(shownPct);
   var shown = levels[index];
-  var offset = knobOffsetOf(shownPct);
-  fill.style.width = offset;
-  fill.style.background = fillBackgroundFor(shownPct);
-  energy.style.width = offset; // 能量条只覆盖已填充段（档位右边没到的地方不显示）
-  knob.style.left = offset;
-  host.style.setProperty("--ces-energy", String(strength));
-  host.dataset.energy = strength > 0 ? "1" : "0";
-  row.style.boxShadow = strength > 0 ? "inset 0 0 0 1px rgba(168,85,247," + (0.16 + 0.34 * strength).toFixed(2) + ")" : "";
+  paintPosition(parts, shownPct, levels.length, palette);
+  var colorPct = palette ? pctFromIndex(index, levels.length) : shownPct;
+  var colors = levelColorsFor(colorPct, shown, palette);
+  host.style.setProperty("--ces-glow", colors.glow);
+  row.style.boxShadow = strength > 0 ? "inset 0 0 0 1px rgba(" + colors.glow + "," + (0.16 + 0.34 * strength).toFixed(2) + ")" : "";
   valueSpan.textContent = shown.name;
   // 官方菜单里那一行的数值文字：跟着**显示中**的位置/档位着色（Off 档 = 空串 = 官方灰）
-  valueSpan.style.color = valueColorFor(shownPct, shown);
+  valueSpan.style.color = colors.text;
   // 收起态的席按钮：显示的是**已生效**档位（预览里没有草稿，就是当前档），同样着色
   seatEffortSpan.textContent = shown.name;
-  seatEffortSpan.style.color = valueColorFor(pctFromIndex(index, levels.length), shown);
+  seatEffortSpan.style.color = valueSpan.style.color;
+  document.getElementById("seat").style.boxShadow = strength > 0 && readSettings().composerBar
+    ? seatRingShadow(strength, colors.text || "rgb(168,85,247)") : "";
   track.setAttribute("aria-valuemax", String(levels.length - 1));
   track.setAttribute("aria-valuenow", String(index));
   track.setAttribute("aria-valuetext", shown.name);
-  applyParticles(shownPct);
-  renderTicks();
+  if (paintedIndex !== index) {
+    Array.from(ticks.children).forEach(function (tick, i) { tick.dataset.on = i <= index ? "1" : "0"; });
+    paintedIndex = index;
+  }
 }
 
 function pctAt(clientX) {
@@ -605,8 +1058,9 @@ function startFrames() {
     // （实测会让滑块永久停在鼠标一侧 13% 处，且帧循环永不退出）。
     // 注意用**距上次 pointermove 的实际时长**，不是帧间隔 dt。
     motion.vPtr = decayPointerSpeed(motion.vPtr, (ts - lastPointerAt) / 1000, POINTER_STALE_S, POINTER_SPEED_TAU);
-    motionStep(motion, dt, MOTION);
-    if (motionSettled(motion, MOTION)) {
+    var params = motionParamsForMode();
+    motionStep(motion, dt, params);
+    if (motionSettled(motion, params)) {
       motion.x = motion.target; motion.v = 0; motion.a = 0;
       if (dragging) { render(motion.x); return; }   // 追上了指针，但手指还按着
       index = snapIndex !== null ? snapIndex : index;
@@ -614,9 +1068,6 @@ function startFrames() {
       render();
       return;
     }
-    // 拖动中档位跟指针；吸附中冻结在决定的档位
-    index = dragging ? indexFromPct(motion.x, LEVELS[current].length)
-                     : (snapIndex !== null ? snapIndex : index);
     render(motion.x);
     frameHandle = scheduleFrame(step);
   };
@@ -637,7 +1088,8 @@ function onMove(clientX) {
   lastPtrPct = pct;
   lastPointerAt = now;
   var count = LEVELS[current].length;
-  if (motionMode() === "fast") {
+  var mode = motionMode();
+  if (mode === "fast") {
     // 快速动画（Codex 手感）：不跟手 —— 目标永远是档位格，越过 1/3 档距才进一格（后退 2/3）。
     var pos = pct * Math.max(1, count - 1);
     if (!(detentIndex >= 0)) detentIndex = indexFromPct(motion.target, count);
@@ -646,12 +1098,20 @@ function onMove(clientX) {
   } else {
     motion.target = pct;   // ← 只改目标
   }
+  var next = mode === "fast" ? detentIndex : indexFromPct(pct, count);
+  if (mode === "smooth") motion.target = pctFromIndex(next, count);
+  if (next !== index) {
+    burstOnEntry(parts, index, next, count);
+    index = next;
+    render(motion.x);
+  }
   startFrames();
 }
 
 var detentIndex = -1;
 
 track.addEventListener("pointerdown", function (event) {
+  if (event.button !== 0) return;
   dragging = true;
   snapIndex = null;
   lastPtrPct = null;
@@ -668,18 +1128,9 @@ function end() {
   if (!dragging) return;
   dragging = false;
   var count = LEVELS[current].length;
-  if (motionMode() === "fast") {
-    // 快速动画：拖动中目标已经推到格子上，松手不再外推（与真实插件一致）
-    snapIndex = detentIndex >= 0 ? detentIndex : indexFromPct(motion.target, count);
-    snapIndex = Math.max(0, Math.min(count - 1, snapIndex));
-    motion.target = pctFromIndex(snapIndex, count);
-    motion.vPtr = 0;
-  } else {
-    // 松手：按指针速度外推落点，目标改为档位点，**速度继承**
-    snapIndex = releaseIndexFor(motion.target, motion.vPtr, count);
-    motion.target = pctFromIndex(snapIndex, count);
-    motion.vPtr = 0;
-  }
+  snapIndex = index;
+  motion.target = pctFromIndex(index, count);
+  motion.vPtr = 0;
   startFrames();
 }
 track.addEventListener("pointerup", end);
@@ -693,19 +1144,26 @@ track.addEventListener("keydown", function (event) {
   else if (event.key === "End") next = levels.length - 1;
   else return;
   event.preventDefault();
+  burstOnEntry(parts, index, next, levels.length);
   index = next;
-  render();
+  snapIndex = next;
+  motion.target = pctFromIndex(next, levels.length);
+  render(motion.x);
+  startFrames();
 });
 
 function setLevels(key) {
+  var previous = LEVELS[current][index].id;
   current = key;
-  index = Math.min(index, LEVELS[key].length - 1);
+  var matching = LEVELS[key].findIndex(function (level) { return level.id === previous; });
+  index = matching >= 0 ? matching : Math.min(index, LEVELS[key].length - 1);
   // 切档位模型时把引擎重置到当前档位（否则它会带着旧位置滑过去）
   cancelFrame(frameHandle);
   frameHandle = null;
   motion.x = pctFromIndex(index, LEVELS[key].length);
   motion.v = 0; motion.a = 0; motion.target = motion.x; motion.vPtr = 0;
   snapIndex = null;
+  renderTicks();
   render();
 }
 
@@ -719,15 +1177,54 @@ function setLevels(key) {
   }
 })();
 
-document.getElementById("theme").addEventListener("click", function () {
-  if (document.body.hasAttribute("data-ds-dark-theme")) document.body.removeAttribute("data-ds-dark-theme");
-  else document.body.setAttribute("data-ds-dark-theme", "");
+document.getElementById("theme").addEventListener("click", function (event) {
+  var dark = document.body.toggleAttribute("data-ds-dark-theme");
+  event.currentTarget.setAttribute("aria-pressed", String(!dark));
 });
-document.getElementById("levels4").addEventListener("click", function () { setLevels("4"); });
-document.getElementById("levels2").addEventListener("click", function () { setLevels("2"); });
-document.getElementById("levels6").addEventListener("click", function () { setLevels("6"); });
+var levelSelect = document.getElementById("levels");
+levelSelect.value = current;
+levelSelect.addEventListener("change", function (event) { setLevels(event.currentTarget.value); });
 
-render();
+// 复用插件的设置控件与保存逻辑，用普通页面区域承载，方便同时观察滑条。
+var panel = buildSettingsPanel();
+var settingsTitle = panel.querySelector(".ces-set__title");
+settingsTitle.setAttribute("role", "heading");
+settingsTitle.setAttribute("aria-level", "2");
+panel.setAttribute("role", "region");
+panel.querySelector("[data-ces-trace]").remove();
+var backToSlider = panel.querySelector("[data-ces-close]");
+backToSlider.removeAttribute("data-ces-close");
+backToSlider.textContent = "返回滑条";
+backToSlider.addEventListener("click", function () {
+  track.focus({ preventScroll: true });
+  track.scrollIntoView({ block: "center" });
+});
+var controls = document.createElement("div");
+controls.className = "settings-controls";
+var behavior = document.createElement("div");
+panel.querySelectorAll(":scope > .ces-set__group").forEach(function (group) { behavior.appendChild(group); });
+var appearance = panel.querySelector(".ces-set__appearance");
+appearance.before(controls);
+controls.append(behavior, appearance);
+document.getElementById("settings").appendChild(panel);
+panel.style.display = "block";
+syncSettingsPanel();
+
+function focusSettings(event) {
+  event.preventDefault();
+  panel.focus({ preventScroll: true });
+  panel.scrollIntoView({ block: "nearest" });
+}
+track.addEventListener("contextmenu", focusSettings);
+track.addEventListener("keydown", function (event) {
+  if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) focusSettings(event);
+});
+
+motion.x = motion.target = pctFromIndex(index, LEVELS[current].length);
+applyAppearance();
+window.addEventListener(settingsEventName(), function () { applyAppearance(); render(motion.x); });
+renderTicks();
+render(motion.x);
 </script>
 </body>
 </html>

@@ -299,7 +299,7 @@ var LEVELS = {
 };
 var current = "4";
 var index = 2;
-var dragging = false;
+var activePointerId = null;
 
 /* ── 复刻插件的 DOM 桥：同样 4 个内联样式 + append 一个容器 ── */
 var row = document.getElementById("effortRow");
@@ -428,11 +428,14 @@ function render(pct) {
   }
 }
 
-function pctAt(clientX) {
+function pctAt(event) {
   var rect = track.getBoundingClientRect();
+  // Keep the previous target above and below the track. Horizontal overrun
+  // on the same row still reaches the nearest endpoint.
+  if (event.clientY < rect.top || event.clientY > rect.bottom) return null;
   var usable = rect.width - KNOB_RADIUS * 2;
   if (!(usable > 0)) return null;
-  return clamp01((clientX - rect.left - KNOB_RADIUS) / usable);
+  return clamp01((event.clientX - rect.left - KNOB_RADIUS) / usable);
 }
 
 /* ── 连续运动引擎（与真插件同一份函数 + 同一套参数）──
@@ -474,7 +477,7 @@ function startFrames() {
     motionStep(motion, dt, params);
     if (motionSettled(motion, params)) {
       motion.x = motion.target; motion.v = 0; motion.a = 0;
-      if (dragging) { render(motion.x); return; }   // 追上了指针，但手指还按着
+      if (activePointerId !== null) { render(motion.x); return; }
       index = snapIndex !== null ? snapIndex : index;
       snapIndex = null;
       render();
@@ -486,8 +489,8 @@ function startFrames() {
   frameHandle = scheduleFrame(step);
 }
 
-function onMove(clientX) {
-  var pct = pctAt(clientX);
+function onMove(event) {
+  var pct = pctAt(event);
   if (pct === null) return;
   // 指针速度（EMA 平滑）→ 前馈 + 松手外推
   // ⚠️ 时间基准用**上次 pointermove 的时刻**，不能用帧时刻 lastTs（两者间可能夹着若干帧）
@@ -504,7 +507,7 @@ function onMove(clientX) {
   if (mode === "fast") {
     // 快速动画（Codex 手感）：不跟手 —— 目标永远是档位格，越过 1/3 档距才进一格（后退 2/3）。
     var pos = pct * Math.max(1, count - 1);
-    if (!(detentIndex >= 0)) detentIndex = indexFromPct(motion.target, count);
+    if (detentIndex < 0) detentIndex = indexFromPct(pct, count);
     detentIndex = detentTargetIndex(pos, detentIndex, count, DETENT_THIRD);
     motion.target = pctFromIndex(detentIndex, count);
   } else {
@@ -517,28 +520,28 @@ function onMove(clientX) {
     index = next;
     render(motion.x);
   }
-  startFrames();
+  if (motion.x !== motion.target) startFrames();
 }
 
 var detentIndex = -1;
 
 track.addEventListener("pointerdown", function (event) {
-  if (event.button !== 0) return;
-  dragging = true;
+  if (event.button !== 0 || activePointerId !== null) return;
+  track.setPointerCapture(event.pointerId);
+  activePointerId = event.pointerId;
   snapIndex = null;
   lastPtrPct = null;
   detentIndex = -1;
-  if (motionMode() === "fast") {
-    var p0 = pctAt(event.clientX);
-    if (p0 !== null) detentIndex = indexFromPct(p0, LEVELS[current].length);
-  }
-  track.setPointerCapture(event.pointerId);
-  onMove(event.clientX);
+  onMove(event);
 });
-track.addEventListener("pointermove", function (event) { if (dragging) onMove(event.clientX); });
-function end() {
-  if (!dragging) return;
-  dragging = false;
+track.addEventListener("pointermove", function (event) {
+  if (event.pointerId !== activePointerId) return;
+  if (event.pointerType === "mouse" && (event.buttons & 1) === 0) end(event);
+  else onMove(event);
+});
+function end(event) {
+  if (activePointerId === null || (event && event.pointerId !== activePointerId)) return;
+  activePointerId = null;
   var count = LEVELS[current].length;
   snapIndex = index;
   motion.target = pctFromIndex(index, count);
@@ -547,6 +550,8 @@ function end() {
 }
 track.addEventListener("pointerup", end);
 track.addEventListener("pointercancel", end);
+track.addEventListener("lostpointercapture", end);
+window.addEventListener("blur", function () { end(); });
 track.addEventListener("keydown", function (event) {
   var levels = LEVELS[current];
   var next = null;

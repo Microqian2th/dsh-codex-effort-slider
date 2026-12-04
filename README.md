@@ -1,7 +1,7 @@
 # DSH 推理等级滑条
 
-[![npm 版本](https://img.shields.io/npm/v/dsh-codex-effort-slider?label=npm&color=007ec6)](https://www.npmjs.com/package/dsh-codex-effort-slider)
-[![npm 月下载量](https://img.shields.io/npm/dm/dsh-codex-effort-slider?label=downloads&color=4d93f8)](https://www.npmjs.com/package/dsh-codex-effort-slider)
+[![npm 版本](https://img.shields.io/npm/v/dsh-codex-effort-slider?label=npm&color=007ec6)](https://www.npmjs.com/package/dsh-codex-effort-slider?activeTab=readme)
+[![npm 月下载量](https://img.shields.io/npm/dm/dsh-codex-effort-slider?label=downloads&color=4d93f8)](https://www.npmjs.com/package/dsh-codex-effort-slider?activeTab=readme)
 [![MIT 许可证](https://img.shields.io/badge/license-MIT-8b5cf6)](LICENSE)
 
 为 DeepSeek Harness 的模型菜单加上一条 **Codex 风格的推理等级滑条**。拖过不同档位时，颜色和星尘跟着旋钮变化，松手才应用看到的档位。右键就能换配色、叠加粒子特效，或换一种拖动手感。

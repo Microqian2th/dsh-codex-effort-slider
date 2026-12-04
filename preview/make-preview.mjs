@@ -428,14 +428,11 @@ function render(pct) {
   }
 }
 
-function pctAt(event) {
+function pctAt(clientX) {
   var rect = track.getBoundingClientRect();
-  // Keep the previous target above and below the track. Horizontal overrun
-  // on the same row still reaches the nearest endpoint.
-  if (event.clientY < rect.top || event.clientY > rect.bottom) return null;
   var usable = rect.width - KNOB_RADIUS * 2;
   if (!(usable > 0)) return null;
-  return clamp01((event.clientX - rect.left - KNOB_RADIUS) / usable);
+  return clamp01((clientX - rect.left - KNOB_RADIUS) / usable);
 }
 
 /* ── 连续运动引擎（与真插件同一份函数 + 同一套参数）──
@@ -490,8 +487,10 @@ function startFrames() {
 }
 
 function onMove(event) {
-  var pct = pctAt(event);
-  if (pct === null) return;
+  // Pointer capture lets a drag continue above and below the track.
+  // Vertical movement and repeated events beyond an endpoint keep the same target.
+  var pct = pctAt(event.clientX);
+  if (pct === null || pct === lastPtrPct) return;
   // 指针速度（EMA 平滑）→ 前馈 + 松手外推
   // ⚠️ 时间基准用**上次 pointermove 的时刻**，不能用帧时刻 lastTs（两者间可能夹着若干帧）
   var now = nowMs();

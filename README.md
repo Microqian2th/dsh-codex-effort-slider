@@ -6,7 +6,7 @@
 
 为 DeepSeek Harness 的模型菜单加上一条 **Codex 风格的推理等级滑条**。拖过不同档位时，颜色和星尘跟着旋钮变化，松手才应用看到的档位。右键就能换配色、叠加粒子特效，或换一种拖动手感。
 
-[在线试玩](https://htmlpreview.github.io/?https://raw.githubusercontent.com/Microqian2th/dsh-codex-effort-slider/main/preview/panel.html) · [下载 v2.0.0](https://github.com/Microqian2th/dsh-codex-effort-slider/releases/tag/v2.0.0) · [安装](#安装) · [右键菜单](#右键菜单)
+[在线试玩](https://htmlpreview.github.io/?https://raw.githubusercontent.com/Microqian2th/dsh-codex-effort-slider/main/preview/panel.html) · [下载最新版](https://github.com/Microqian2th/dsh-codex-effort-slider/releases/latest) · [安装](#安装) · [右键菜单](#右键菜单)
 
 ![三种滑条外观渲染。紫色星云、青蓝渐变和暖色星芒都保留 DSH 中的圆角矩形旋钮。](preview/screenshots/v2-slider-gallery.png)
 
@@ -17,6 +17,7 @@
 | 操作 | 效果 |
 | --- | --- |
 | **拖动与松手** | 位置、颜色、粒子和当前预览档位一起变化。松手后才应用屏幕上显示的档位。 |
+| **拖动被中断** | 系统取消手势时，滑条撤销预览，恢复已选档位。在触屏上，只有开始拖动的那根手指松开才会提交，另一根手指松开时可以继续拖。 |
 | **选中 Auto** | 点击滑条**上方的「推理等级」行**，在 DSH 档位列表里选 Auto。菜单和模型按钮都显示 Auto，拖动只改变装饰效果，松手后旋钮停在当前位置。 |
 | **切回手动** | 在同一个官方列表里选回具体档位，滑条会对齐到所选档位并恢复手动调节。 |
 
@@ -35,12 +36,14 @@ Auto 由模型提供。手动调档时，滑条最右端对应模型提供的最
 
 **Windows ZIP** 到[发行页](https://github.com/Microqian2th/dsh-codex-effort-slider/releases/latest)下载 ZIP，解压到要长期保留的目录，双击 `install.cmd` 后完全退出并重开 DSH。脚本会备份桌面配置，并把插件链接到解压目录。
 
+**从旧 ZIP 升级到 2.0.3 或更高版本**时，把新版解压到准备保留的目录，双击**新版目录里的** `install.cmd`。安装器会检查 DSH 当前指向哪个目录，切换到新版后再读回插件清单。看到安装成功后，完全退出并重开 DSH。[2.0.3 发布说明](https://github.com/Microqian2th/dsh-codex-effort-slider/releases/tag/v2.0.3)
+
 <details>
-<summary>其他安装方式、更新和卸载</summary>
+<summary>其他安装方式与卸载</summary>
 
 - 桌面插件面板也可以输入 `github:Microqian2th/dsh-codex-effort-slider`。
 - 使用非 Desktop 的 profile 时，可运行 `dsh plugin --profile tui add dsh-codex-effort-slider`。
-- 更新 ZIP 安装时，运行新目录的 `install.cmd`。卸载时，在插件目录打开 PowerShell，运行 `.\install.cmd -Uninstall`。两种操作完成后都需要完全退出并重开 DSH。
+- 卸载 ZIP 版时，在插件目录打开 PowerShell，运行 `.\install.cmd -Uninstall`，然后完全退出并重开 DSH。
 - 通过插件面板安装的版本可以在面板中管理和卸载。
 
 </details>
@@ -95,6 +98,7 @@ AI 协作　<picture><source media="(prefers-color-scheme: dark)" srcset="previe
 | 命令 | 用途 |
 | --- | --- |
 | `npm test` | 使用 Node.js 22 或更新版本运行离线回归测试。 |
+| `powershell -NoProfile -ExecutionPolicy Bypass -File test/install-upgrade.ps1` | 在临时配置目录中验证 ZIP 安装、跨目录升级和卸载。 |
 | `npm run preview` | 生成本地交互页 `preview/panel.html`，可直接在浏览器打开。 |
 | `npm run pack` | 在 Windows 上生成插件 ZIP，输出到 `dist/`。 |
 

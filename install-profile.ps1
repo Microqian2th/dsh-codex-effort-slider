@@ -54,10 +54,11 @@ if (-not (Test-Path $profileDir)) {
 $manifestPath = Join-Path $profileDir "package.json"
 if (-not (Test-Path $manifestPath)) { Fail "profile 里没有 package.json：$manifestPath" }
 if (-not $Uninstall) {
+  $PluginDir = (Get-Item -LiteralPath $PluginDir).FullName.TrimEnd([IO.Path]::DirectorySeparatorChar)
   $pluginManifest = Join-Path $PluginDir "package.json"
   if (-not (Test-Path $pluginManifest)) { Fail "插件目录里没有 package.json：$PluginDir" }
   $plugin = Get-Content $pluginManifest -Raw -Encoding utf8 | ConvertFrom-Json
-  if (-not $plugin.name) { Fail "插件 package.json 里没有 name" }
+  if ($plugin.name -ne "dsh-codex-effort-slider") { Fail "插件 package.json 的包名不匹配" }
   if (-not $plugin.dsh.bundle.patch) { Fail "插件没有声明 dsh.bundle.patch（DSH 需要它来挂进组合包）" }
 }
 $name = if ($Uninstall) { "dsh-codex-effort-slider" } else { $plugin.name }
@@ -95,45 +96,59 @@ Say "dsh.profile.bundles  = $($bundles -join ', ')"
 
 if ($WhatIf) { Write-Host "`n（-WhatIf：没有落盘）" -ForegroundColor Yellow; exit 0 }
 
-# ── 备份 + 落盘 ────────────────────────────────────────────────────────────
-$backup = "$manifestPath.bak-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
-Copy-Item $manifestPath $backup -Force
-Say "`n已备份：$backup"
-# 必须写成**无 BOM** 的 UTF-8：Node/pnpm 的 JSON.parse 遇到 BOM 会直接失败
-[System.IO.File]::WriteAllText($manifestPath, $json, $utf8NoBom)
-Say "已写入：$manifestPath"
-
-# ── 链接 ───────────────────────────────────────────────────────────────────
-$modulesDir = Join-Path $profileDir "node_modules"
+$modulesDir = Join-Path $profileDir 'node_modules'
 $linkPath = Join-Path $modulesDir $name
-if ($Uninstall) {
-  if (Test-Path $linkPath) {
-    # 只删链接本体：junction 必须用 rmdir，Remove-Item -Recurse 会顺着链接删到插件目录里去
-    if ($env:OS -eq "Windows_NT") { cmd /c rmdir "$linkPath" | Out-Null } else { Remove-Item $linkPath -Force }
-    Say "已移除链接：$linkPath"
-  }
-} else {
-  New-Item -ItemType Directory -Force -Path $modulesDir | Out-Null
-  if (Test-Path $linkPath) { Say "链接已存在，跳过：$linkPath" }
-  elseif ($env:OS -eq "Windows_NT") {
-    cmd /c mklink /J "$linkPath" "$PluginDir" | Out-Null
-    Say "已建 junction：$linkPath → $PluginDir"
-  } else {
-    New-Item -ItemType SymbolicLink -Path $linkPath -Target $PluginDir | Out-Null
-    Say "已建符号链接：$linkPath → $PluginDir"
-  }
+$existing = Get-Item -LiteralPath $linkPath -Force -ErrorAction SilentlyContinue
+if ($existing -and $existing.LinkType -notin @('Junction', 'SymbolicLink')) {
+  Fail "目标不是插件目录链接，已保留原目录：$linkPath"
 }
 
-# ── 校验 ───────────────────────────────────────────────────────────────────
-$check = Get-Content $manifestPath -Raw -Encoding utf8 | ConvertFrom-Json
-$okDep = if ($Uninstall) { -not $check.dependencies.PSObject.Properties[$name] } else { $check.dependencies.PSObject.Properties[$name].Value -eq $depSpec }
-$okBundle = if ($Uninstall) { @($check.dsh.profile.bundles) -notcontains $name } else { @($check.dsh.profile.bundles) -contains $name }
-$okLink = if ($Uninstall) { -not (Test-Path $linkPath) } else { Test-Path $linkPath }
-Write-Host "`n--- 校验 ---"
-Say "dependencies : $(if ($okDep) { '✓' } else { '✗' })"
-Say "bundles      : $(if ($okBundle) { '✓' } else { '✗' })"
-Say "node_modules : $(if ($okLink) { '✓' } else { '✗' })"
-if (-not ($okDep -and $okBundle -and $okLink)) { Fail "校验没过，请用备份还原：$backup" }
+function Test-PluginTarget {
+  $item = Get-Item -LiteralPath $linkPath -Force -ErrorAction SilentlyContinue
+  if (!$item -or !$item.Target) { return $false }
+  $destination = @($item.Target)[0]
+  if (![IO.Path]::IsPathRooted($destination)) { $destination = Join-Path $modulesDir $destination }
+  $actual = [IO.Path]::GetFullPath($destination).TrimEnd([IO.Path]::DirectorySeparatorChar)
+  if ($env:OS -eq 'Windows_NT') { return $actual -ieq $PluginDir }
+  return $actual -ceq $PluginDir
+}
+
+$operation = [guid]::NewGuid().ToString('N')
+$backup = "$manifestPath.bak-$operation"
+$oldLink = "$linkPath.previous-$operation"
+$stagedManifest = "$manifestPath.new-$operation"
+$moved = $false
+$created = $false
+try {
+  [IO.File]::WriteAllText($stagedManifest, $json, $utf8NoBom)
+  if ($existing -and ($Uninstall -or !(Test-PluginTarget))) {
+    [IO.Directory]::Move($linkPath, $oldLink)
+    $moved = $true
+  }
+  if (!$Uninstall) {
+    if (!$existing -or $moved) {
+      [IO.Directory]::CreateDirectory($modulesDir) | Out-Null
+      $type = if ($env:OS -eq 'Windows_NT') { 'Junction' } else { 'SymbolicLink' }
+      New-Item -ItemType $type -Path $linkPath -Target $PluginDir -ErrorAction Stop | Out-Null
+      $created = $true
+    }
+    if (!(Test-PluginTarget)) { throw "目录链接未指向本次安装目录：$PluginDir" }
+    $loadedManifest = Join-Path $linkPath 'package.json'
+    if ((Get-FileHash -LiteralPath $loadedManifest).Hash -ne (Get-FileHash -LiteralPath $pluginManifest).Hash) {
+      throw "从 DSH 加载路径读取的 package.json 与安装包不一致"
+    }
+  }
+  [IO.File]::Replace($stagedManifest, $manifestPath, $backup)
+} catch {
+  if ($created) { [IO.Directory]::Delete($linkPath) }
+  if ($moved) { [IO.Directory]::Move($oldLink, $linkPath) }
+  throw
+} finally {
+  if ([IO.File]::Exists($stagedManifest)) { [IO.File]::Delete($stagedManifest) }
+}
+if ($moved) { [IO.Directory]::Delete($oldLink) }
+Say "已备份：$backup"
+
 
 if ($Uninstall) {
   Write-Host "`n卸载完成。完全退出并重开 DSH Desktop 后生效。`n" -ForegroundColor Green

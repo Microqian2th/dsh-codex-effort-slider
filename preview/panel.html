@@ -35,15 +35,17 @@ h1{margin:0;font-size:clamp(23px,5vw,32px);letter-spacing:-.04em;line-height:1.2
 .ces-inline{--ces-accent:var(--dsw-alias-state-business-primary,var(--dsw-static-blue-450,#4d93f8));box-sizing:border-box;flex-basis:100%;width:100%;min-width:0}
 .ces-track{position:relative;box-sizing:border-box;height:42px;margin-top:2px;border-radius:999px;background:var(--dsw-alias-border-l1,rgba(15,17,21,.08));cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
 .ces-track:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--ces-accent));outline-offset:2px}
-.ces-fill{position:absolute;top:0;bottom:0;left:0;border-radius:21px 0 0 21px;pointer-events:none}
+.ces-visuals{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--ces-fill-edge)) 0 0);pointer-events:none}
+.ces-fill{position:absolute;inset:0;border-radius:21px 0 0 21px;background-size:var(--ces-fill-edge) 100%;background-repeat:no-repeat}
 .ces-tick{position:absolute;top:50%;width:3px;height:3px;margin:-1.5px 0 0 -1.5px;border-radius:50%;background:rgba(128,128,128,.30);background:color-mix(in srgb,var(--dsw-alias-label-primary,#0f1115) 26%,transparent);pointer-events:none}
 .ces-tick[data-on='1']{background:rgba(255,255,255,.5)}
-.ces-knob{position:absolute;top:50%;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.34),0 0 0 .5px rgba(0,0,0,.06);pointer-events:none}
+.ces-knob-motion{position:absolute;inset:0 21px;pointer-events:none}
+.ces-knob{position:absolute;top:50%;left:0;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.34),0 0 0 .5px rgba(0,0,0,.06);pointer-events:none}
 .ces-error{margin-top:6px;font-size:11px;line-height:16px;color:var(--dsw-alias-state-error-primary,#e5484d)}
 .ces-inline[data-energy='1'] .ces-track{box-shadow:0 0 calc(var(--ces-energy,0) * 16px) rgba(var(--ces-glow,168,85,247),.5)}
 .ces-inline[data-energy='0'] .ces-star,.ces-inline[data-energy='0'] .ces-energy__sweep{animation-play-state:paused}
-.ces-energy{position:absolute;top:0;bottom:0;left:0;border-radius:21px 0 0 21px;overflow:hidden;pointer-events:none;opacity:var(--ces-energy,0);transition:opacity .2s ease;background:linear-gradient(90deg,#3b1178 0%,#6d28d9 30%,#9333ea 62%,#c084fc 100%)}
-.ces-stars{position:absolute;top:0;bottom:0;left:0;border-radius:21px 0 0 21px;overflow:hidden;pointer-events:none;transition:opacity .2s ease}
+.ces-energy{position:absolute;inset:0;border-radius:21px 0 0 21px;overflow:hidden;opacity:var(--ces-energy,0);transition:opacity .2s ease;background-image:linear-gradient(90deg,#3b1178 0%,#6d28d9 30%,#9333ea 62%,#c084fc 100%);background-size:var(--ces-fill-edge) 100%;background-repeat:no-repeat}
+.ces-stars{position:absolute;inset:0;border-radius:21px 0 0 21px;overflow:hidden;transition:opacity .2s ease}
 .ces-star{position:absolute;left:0;right:0;height:3px;margin-top:-1.5px;pointer-events:none;animation-name:ces-star-sweep;animation-timing-function:linear;animation-iteration-count:infinite}
 .ces-star__dot{position:absolute;left:100%;top:0;width:3px;height:3px;margin-left:-1.5px;border-radius:50%;background:#fff;box-shadow:0 0 4px rgba(255,255,255,.85);opacity:var(--ces-b,1);transform:scale(var(--ces-b,1))}
 .ces-star__dot{transition:opacity .14s linear}
@@ -58,6 +60,8 @@ h1{margin:0;font-size:clamp(23px,5vw,32px);letter-spacing:-.04em;line-height:1.2
 .ces-set__effects{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px 4px;margin:0;padding:6px 0;border:0}.ces-set__effects legend{padding:0}
 @keyframes ces-star-sweep{0%{transform:translate3d(0,0,0);opacity:0}6%{opacity:1}94%{opacity:1}100%{transform:translate3d(-100%,0,0);opacity:0}}
 .ces-energy__sweep{position:absolute;inset:0;background:linear-gradient(100deg,transparent 18%,rgba(255,255,255,.30) 50%,transparent 82%);transform:translateX(100%);animation:ces-sweep 2.4s linear infinite}
+[data-ces-preview]{position:relative;-webkit-text-fill-color:transparent}
+[data-ces-preview]::after{content:attr(data-ces-preview);content:attr(data-ces-preview) / '';position:absolute;inset-block-start:0;inset-inline-end:0;white-space:nowrap;pointer-events:none;-webkit-text-fill-color:currentColor}
 @keyframes ces-sweep{0%{transform:translateX(100%)}100%{transform:translateX(-100%)}}
 body[data-ds-dark-theme] .ces-star__dot{background:#f5f3ff;box-shadow:0 0 5px rgba(216,180,254,.95)}
 .ces-inline[data-shape='diamond'] .ces-star__dot{border-radius:0;transform:scale(var(--ces-b,1)) rotate(45deg)}
@@ -185,6 +189,23 @@ function levelColorsFor(pct, level, palette) {
       return { text: isOffLevel(level) ? "" : rgbOf(channels), glow: palette ? channels.join(",") : "168,85,247" };
     }
 
+function setEffortText(element, text, preview) {
+      if (!element) return;
+      var changed = element.textContent !== text;
+      if (preview && changed) {
+        if (element.getAttribute("data-ces-preview") !== text) element.setAttribute("data-ces-preview", text);
+      } else {
+        clearEffortPreview(element);
+        if (changed) element.textContent = text;
+      }
+    }
+
+function clearEffortPreview(element) {
+      if (element && element.getAttribute("data-ces-preview") !== null) {
+        element.removeAttribute("data-ces-preview");
+      }
+    }
+
 function seatRingShadow(energy, color) {
       var alpha = Math.round((0.16 + 0.34 * energy) * 100);
       return "inset 0 0 0 1px color-mix(in srgb, " + color + " " + alpha + "%, transparent),"
@@ -196,16 +217,30 @@ function cssVariable(el, key, value) {
       else el.style[key] = value;
     }
 
-function paintPosition(parts, pct, count, palette) {
-      var offset = knobOffsetOf(pct);
+function paintPosition(parts, pct, count, palette, time) {
       var energy = energyFor(pct);
+      var energyChanged = parts.starEnergy === undefined || (parts.starEnergy > 0) !== (energy > 0);
       parts.starEnergy = energy;
-      parts.knob.style.left = offset;
-      if (parts.burst && !parts.burst.style.left) cssVariable(parts.burstPlane, "--ces-live-knob", offset);
-      parts.fill.style.width = parts.energy.style.width = parts.stars.style.width = offset;
-      parts.fill.style.background = fillBackgroundFor(pct, palette);
-      parts.root.setAttribute("data-energy", energy > 0 ? "1" : "0");
-      cssVariable(parts.root, "--ces-energy", String(energy));
+      var moved = parts.positionPct !== pct;
+      if (moved) {
+        var offset = knobOffsetOf(pct);
+        parts.positionPct = pct;
+        parts.knobMotion.style.transform = "translateX(" + (pct * 100) + "%)";
+        cssVariable(parts.visuals, "--ces-fill-edge", offset);
+        if (parts.burst && !parts.burst.style.left) cssVariable(parts.burstPlane, "--ces-live-knob", offset);
+        cssVariable(parts.root, "--ces-energy", String(energy));
+      }
+      if (moved || parts.palette !== palette) {
+        parts.palette = palette;
+        parts.fill.style.backgroundImage = fillBackgroundFor(pct, palette);
+      }
+      if (energyChanged) parts.root.setAttribute("data-energy", energy > 0 ? "1" : "0");
+
+      // Animations keep running between updates. Update particle appearance and speed at 30 Hz during motion.
+      // A direct draw (mount, settings or settling) applies the exact position immediately.
+      if (time !== undefined && !energyChanged && time - parts.particlePaintAt < PARTICLE_UPDATE_MS) return;
+      parts.particlePaintAt = time;
+      parts.particlePct = pct;
       parts.stars.style.opacity = starLayerOpacityFor(pct).toFixed(3);
       var anchor = count > 1 ? pctFromIndex(1, count) : 0;
       var progress = anchor < 1 ? clamp01((pct - anchor) / (1 - anchor)) : pct;
@@ -341,7 +376,7 @@ function syncParticleEffects(parts, settings) {
 function burstOnEntry(parts, previous, next, count) {
       if (!parts || !parts.burst || count < 2 || previous == null || previous === next || next !== count - 1) return;
       // 从已点亮的区段起跳时，记录这一瞬间的旋钮位置；从最左端起跳则随旋钮露出。
-      parts.burst.style.left = parts.starEnergy > 0 ? parts.knob.style.left : "";
+      parts.burst.style.left = parts.starEnergy > 0 ? knobOffsetOf(parts.positionPct) : "";
       var sparks = parts.burst.children;
       for (var i = 0; i < sparks.length; i++) {
         var y = (i - 2) * 5;
@@ -841,6 +876,7 @@ function detentTargetIndex(pos, cur, count, third) {
    早先手写过，结果新增常量忘了加，预览页一按下就 ReferenceError 整页挂掉。
    手写清单与 constantNames 必须同步，这种"两处维护"迟早漏一侧。 */
 var ROW_PADDING_BLOCK = "10px";
+var PARTICLE_UPDATE_MS = 33.333333333333336;
 var TRACK_HEIGHT = 42;
 var KNOB_SIZE = 42;
 var KNOB_RADIUS = 21;
@@ -909,6 +945,8 @@ track.setAttribute("aria-labelledby", "effortLabel");
 track.setAttribute("aria-valuemin", "0");
 var fill = document.createElement("div");
 fill.className = "ces-fill";
+var visuals = document.createElement("div");
+visuals.className = "ces-visuals";
 var energy = document.createElement("div");
 energy.className = "ces-energy";
 var sweep = document.createElement("div");
@@ -917,10 +955,13 @@ energy.appendChild(sweep);
 var ticks = document.createElement("span");
 var knob = document.createElement("div");
 knob.className = "ces-knob";
-track.appendChild(fill);
-track.appendChild(energy);
+var knobMotion = document.createElement("div");
+knobMotion.className = "ces-knob-motion";
+knobMotion.appendChild(knob);
+visuals.append(fill, energy);
+track.appendChild(visuals);
 track.appendChild(ticks);
-track.appendChild(knob);
+track.appendChild(knobMotion);
 host.appendChild(track);
 var valueSpan = document.getElementById("effortValue");
 var seatEffortSpan = document.getElementById("seatEffort");
@@ -933,17 +974,12 @@ var starDefs = PARTICLES.map(function (p, i) {
 var starHost = document.createElement("span");
 starHost.className = "ces-stars";
 starHost.setAttribute("data-ces-part", "stars");
-starHost.style.position = "absolute";
-starHost.style.inset = "0 auto 0 0";
-starHost.style.borderRadius = "999px";
-starHost.style.overflow = "hidden";
-starHost.style.pointerEvents = "none";
-track.insertBefore(starHost, ticks);
+visuals.appendChild(starHost);
 var effectsHost = effectElement(starHost, "effects", "ces-effects");
 effectsHost.setAttribute("aria-hidden", "true");
 var burstPlane = effectElement(track, "burst-plane", "ces-burst-plane");
 burstPlane.setAttribute("aria-hidden", "true");
-track.insertBefore(burstPlane, knob);
+track.insertBefore(burstPlane, knobMotion);
 var starEls = starDefs.map(function (def, i) {
   var star = document.createElement("span");
   star.className = i % 3 === 0 ? "ces-star ces-glint" : "ces-star";
@@ -961,7 +997,7 @@ var starEls = starDefs.map(function (def, i) {
   return star;
 });
 
-var parts = { root:host, track:track, fill:fill, knob:knob, energy:energy, stars:starHost, effectsHost:effectsHost, burstPlane:burstPlane,
+var parts = { root:host, track:track, visuals:visuals, fill:fill, knobMotion:knobMotion, energy:energy, stars:starHost, effectsHost:effectsHost, burstPlane:burstPlane,
   particles:starEls.map(function (el,i) { return starSlot(el, el.firstChild, i); }) };
 starHost.addEventListener("animationiteration", function (event) { nextStarPass(parts, event); });
 var palette;
@@ -972,7 +1008,7 @@ function applyAppearance() {
   host.dataset.shape = settings.particleShape;
   host.dataset.motion = settings.motion === "smooth" ? "smooth" : settings.motion === "quick" ? "concise" : "full";
   host.dataset.reachedTicks = settings.reachedTicks;
-  energy.style.background = palette ? "linear-gradient(90deg," + [settings.startColor,settings.midColor,settings.endColor].join(",") + ")" : "";
+  energy.style.backgroundImage = palette ? "linear-gradient(90deg," + [settings.startColor,settings.midColor,settings.endColor].join(",") + ")" : "";
   parts.particles.forEach(function (p) { p.dot.dataset.symbol = settings.particleGlyph; });
 }
 
@@ -989,21 +1025,19 @@ function renderTicks() {
 }
 
 var paintedIndex = -1;
-function render(pct) {
+function render(pct, time) {
   var levels = LEVELS[current];
   var shownPct = typeof pct === "number" ? pct : pctFromIndex(index, levels.length);
   var strength = energyFor(shownPct);
   var shown = levels[index];
-  paintPosition(parts, shownPct, levels.length, palette);
+  paintPosition(parts, shownPct, levels.length, palette, time);
   var colorPct = palette ? pctFromIndex(index, levels.length) : shownPct;
   var colors = levelColorsFor(colorPct, shown, palette);
   host.style.setProperty("--ces-glow", colors.glow);
   row.style.boxShadow = strength > 0 ? "inset 0 0 0 1px rgba(" + colors.glow + "," + (0.16 + 0.34 * strength).toFixed(2) + ")" : "";
-  valueSpan.textContent = shown.name;
-  // 官方菜单里那一行的数值文字：跟着**显示中**的位置/档位着色（Off 档 = 空串 = 官方灰）
+  setEffortText(valueSpan, shown.name, activePointerId !== null);
   valueSpan.style.color = colors.text;
-  // 收起态的席按钮：显示的是**已生效**档位（预览里没有草稿，就是当前档），同样着色
-  seatEffortSpan.textContent = shown.name;
+  setEffortText(seatEffortSpan, shown.name, activePointerId !== null);
   seatEffortSpan.style.color = valueSpan.style.color;
   document.getElementById("seat").style.boxShadow = strength > 0 && readSettings().composerBar
     ? seatRingShadow(strength, colors.text || "rgb(168,85,247)") : "";
@@ -1068,7 +1102,7 @@ function startFrames() {
       render();
       return;
     }
-    render(motion.x);
+    render(motion.x, ts);
     frameHandle = scheduleFrame(step);
   };
   frameHandle = scheduleFrame(step);
@@ -1133,6 +1167,7 @@ function end(event) {
   snapIndex = index;
   motion.target = pctFromIndex(index, count);
   motion.vPtr = 0;
+  render(motion.x);
   startFrames();
 }
 track.addEventListener("pointerup", end);

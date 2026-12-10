@@ -69,6 +69,8 @@ const { fns, particles } = extractFunctions([
   "paletteFor",
   "fillChannelsFor",
   "levelColorsFor",
+  "setEffortText",
+  "clearEffortPreview",
   "seatRingShadow",
   "cssVariable",
   "paintPosition",
@@ -124,6 +126,7 @@ const { fns, particles } = extractFunctions([
 ]);
 const constantNames = [
   "ROW_PADDING_BLOCK",
+  "PARTICLE_UPDATE_MS",
   "TRACK_HEIGHT",
   "KNOB_SIZE",
   "KNOB_RADIUS",
@@ -321,6 +324,8 @@ track.setAttribute("aria-labelledby", "effortLabel");
 track.setAttribute("aria-valuemin", "0");
 var fill = document.createElement("div");
 fill.className = "ces-fill";
+var visuals = document.createElement("div");
+visuals.className = "ces-visuals";
 var energy = document.createElement("div");
 energy.className = "ces-energy";
 var sweep = document.createElement("div");
@@ -329,10 +334,13 @@ energy.appendChild(sweep);
 var ticks = document.createElement("span");
 var knob = document.createElement("div");
 knob.className = "ces-knob";
-track.appendChild(fill);
-track.appendChild(energy);
+var knobMotion = document.createElement("div");
+knobMotion.className = "ces-knob-motion";
+knobMotion.appendChild(knob);
+visuals.append(fill, energy);
+track.appendChild(visuals);
 track.appendChild(ticks);
-track.appendChild(knob);
+track.appendChild(knobMotion);
 host.appendChild(track);
 var valueSpan = document.getElementById("effortValue");
 var seatEffortSpan = document.getElementById("seatEffort");
@@ -345,17 +353,12 @@ var starDefs = PARTICLES.map(function (p, i) {
 var starHost = document.createElement("span");
 starHost.className = "ces-stars";
 starHost.setAttribute("data-ces-part", "stars");
-starHost.style.position = "absolute";
-starHost.style.inset = "0 auto 0 0";
-starHost.style.borderRadius = "999px";
-starHost.style.overflow = "hidden";
-starHost.style.pointerEvents = "none";
-track.insertBefore(starHost, ticks);
+visuals.appendChild(starHost);
 var effectsHost = effectElement(starHost, "effects", "ces-effects");
 effectsHost.setAttribute("aria-hidden", "true");
 var burstPlane = effectElement(track, "burst-plane", "ces-burst-plane");
 burstPlane.setAttribute("aria-hidden", "true");
-track.insertBefore(burstPlane, knob);
+track.insertBefore(burstPlane, knobMotion);
 var starEls = starDefs.map(function (def, i) {
   var star = document.createElement("span");
   star.className = i % 3 === 0 ? "ces-star ces-glint" : "ces-star";
@@ -373,7 +376,7 @@ var starEls = starDefs.map(function (def, i) {
   return star;
 });
 
-var parts = { root:host, track:track, fill:fill, knob:knob, energy:energy, stars:starHost, effectsHost:effectsHost, burstPlane:burstPlane,
+var parts = { root:host, track:track, visuals:visuals, fill:fill, knobMotion:knobMotion, energy:energy, stars:starHost, effectsHost:effectsHost, burstPlane:burstPlane,
   particles:starEls.map(function (el,i) { return starSlot(el, el.firstChild, i); }) };
 starHost.addEventListener("animationiteration", function (event) { nextStarPass(parts, event); });
 var palette;
@@ -384,7 +387,7 @@ function applyAppearance() {
   host.dataset.shape = settings.particleShape;
   host.dataset.motion = settings.motion === "smooth" ? "smooth" : settings.motion === "quick" ? "concise" : "full";
   host.dataset.reachedTicks = settings.reachedTicks;
-  energy.style.background = palette ? "linear-gradient(90deg," + [settings.startColor,settings.midColor,settings.endColor].join(",") + ")" : "";
+  energy.style.backgroundImage = palette ? "linear-gradient(90deg," + [settings.startColor,settings.midColor,settings.endColor].join(",") + ")" : "";
   parts.particles.forEach(function (p) { p.dot.dataset.symbol = settings.particleGlyph; });
 }
 
@@ -401,21 +404,19 @@ function renderTicks() {
 }
 
 var paintedIndex = -1;
-function render(pct) {
+function render(pct, time) {
   var levels = LEVELS[current];
   var shownPct = typeof pct === "number" ? pct : pctFromIndex(index, levels.length);
   var strength = energyFor(shownPct);
   var shown = levels[index];
-  paintPosition(parts, shownPct, levels.length, palette);
+  paintPosition(parts, shownPct, levels.length, palette, time);
   var colorPct = palette ? pctFromIndex(index, levels.length) : shownPct;
   var colors = levelColorsFor(colorPct, shown, palette);
   host.style.setProperty("--ces-glow", colors.glow);
   row.style.boxShadow = strength > 0 ? "inset 0 0 0 1px rgba(" + colors.glow + "," + (0.16 + 0.34 * strength).toFixed(2) + ")" : "";
-  valueSpan.textContent = shown.name;
-  // 官方菜单里那一行的数值文字：跟着**显示中**的位置/档位着色（Off 档 = 空串 = 官方灰）
+  setEffortText(valueSpan, shown.name, activePointerId !== null);
   valueSpan.style.color = colors.text;
-  // 收起态的席按钮：显示的是**已生效**档位（预览里没有草稿，就是当前档），同样着色
-  seatEffortSpan.textContent = shown.name;
+  setEffortText(seatEffortSpan, shown.name, activePointerId !== null);
   seatEffortSpan.style.color = valueSpan.style.color;
   document.getElementById("seat").style.boxShadow = strength > 0 && readSettings().composerBar
     ? seatRingShadow(strength, colors.text || "rgb(168,85,247)") : "";
@@ -480,7 +481,7 @@ function startFrames() {
       render();
       return;
     }
-    render(motion.x);
+    render(motion.x, ts);
     frameHandle = scheduleFrame(step);
   };
   frameHandle = scheduleFrame(step);
@@ -545,6 +546,7 @@ function end(event) {
   snapIndex = index;
   motion.target = pctFromIndex(index, count);
   motion.vPtr = 0;
+  render(motion.x);
   startFrames();
 }
 track.addEventListener("pointerup", end);

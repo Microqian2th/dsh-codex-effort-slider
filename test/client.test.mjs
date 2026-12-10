@@ -671,7 +671,8 @@ section("10. 位置驱动的色彩与粒子（蓝 → 紫 → 深紫，粒子越
   ok(new Set(delays.map((d) => d.toFixed(2))).size > 10, "[10] 相位铺开（均匀分布在轨道上）");
 
   // ── 拖回 high：同一套星空动画，但**慢一倍**（速度变化保留）
-  await pressAndSettle(ctx10, internals.KNOB_RADIUS + H * (300 - 2 * internals.KNOB_RADIUS));
+  track(react).fire("onPointerMove", { clientX: internals.KNOB_RADIUS + H * (300 - 2 * internals.KNOB_RADIUS), pointerId: 1, buttons: 1 });
+  await runFrames(ctx10);
   near(Number(react.find("root").style["--ces-energy"]), 0.5, "[10] 拖到 high：--ces-energy = 0.5");
   eq(visibleStarCount(react), 11, "[10] 拖到 high：11 颗星星");
   eq(visibleStarCount(react), 11, "[10] 拖到 high：仍然是星空轨道（动画已统一）");
@@ -1623,6 +1624,33 @@ section("49. 档位列表瞬时为空：用缓存兜底，别中断松手写回�
   // 6) 缓存被别的模型覆盖后，旧模型回来不误用
   I.resolveLevels([m("max")], "opencode\u0000m2", cache);
   ok(I.resolveLevels([], "deepseek\u0000m1", cache).length === 0, "[49] 缓存被别的模型覆盖 → 旧模型不再命中");
+}
+
+section("取消拖动与多指输入");
+{
+  const c = await setup();
+  await pressAndSettle(c, 299);
+  track(c.react).fire("onPointerCancel", { pointerId: 1 });
+  await settle();
+  eq(c.host.selects.length, 0, "系统取消手势时不提交");
+  eq(track(c.react).getAttribute("aria-valuetext"), "High", "取消时恢复当前档位");
+  await pressAndSettle(c, 299);
+  track(c.react).fire("onPointerDown", { pointerId: 2, clientX: 0 });
+  track(c.react).fire("onPointerMove", { pointerId: 2, clientX: 0 });
+  track(c.react).fire("onPointerUp", { pointerId: 2 });
+  eq(c.host.selects.length, 0, "另一根手指不能结束拖动");
+  track(c.react).fire("onPointerUp", { pointerId: 1 });
+  await settle();
+  eq(c.host.selects.at(-1)?.reasoningEffort, "max", "起拖的手指松开后按它显示的档位提交");
+  await pressAndSettle(c, 0);
+  const windowPointer = (type, pointerId) => c.bundle.window.dispatchEvent(Object.assign(new Event(type), { pointerId }));
+  windowPointer("pointerup", 2);
+  eq(c.host.selects.length, 1, "窗口收到其他指针松开时保留手势");
+  windowPointer("pointercancel", 1);
+  eq(track(c.react).getAttribute("aria-valuetext"), "Max", "窗口收到起拖指针取消时恢复官方档位");
+  windowPointer("pointerup", 1);
+  eq(c.host.selects.length, 1, "取消后迟到的松开事件不提交");
+  c.react.unmount();
 }
 
 section("50. 松手必须用 ref 读最新档位（窗口安全网不能调用首渲染的陈旧闭包）");

@@ -44,6 +44,14 @@ function near(actual, expected, label, tolerance = 1e-6) {
   ok(same, same ? label : `${label}（期望 ≈${expected}，实际 ${actual}）`);
 }
 
+function displayedEffort(element) {
+  return element.getAttribute("data-ces-preview") ?? element.textContent;
+}
+
+function knobTransform(pct) {
+  return "translateX(" + (pct * 100) + "%)";
+}
+
 /** 「可见星星」= dot 的 opacity > 0 ✓（现在是 22 颗全预渲染 ✓，靠 opacity 控制显现 ✓） */
 function visibleStarCount(react) {
   return react.findAll("particle").filter((d) => parseFloat(d.style.opacity || "0") > 0).length;
@@ -184,8 +192,8 @@ section("2. 只动那一行：加高、折行、不碰官方原有内容");
   eq(track_.getAttribute("aria-valuenow"), "2", "[2] aria-valuenow = 当前档位下标（high = 2）");
   eq(track_.getAttribute("aria-valuetext"), "High", "[2] aria-valuetext = 官方档位名");
   eq(react.findAll("tick").length, 4, "[2] 刻度数 = 档位数");
-  eq(react.find("fill").style.width, internals.knobOffsetOf(2 / 3), "[2] 填充宽度 = 到旋钮圆心（两端各内缩一个半径）");
-  eq(react.find("knob").style.left, internals.knobOffsetOf(2 / 3), "[2] 旋钮圆心与填充终点重合");
+  eq(react.find("visuals").style["--ces-fill-edge"], internals.knobOffsetOf(2 / 3), "[2] 填充裁切到旋钮圆心（两端各内缩一个半径）");
+  eq(react.find("knob-motion").style.transform, knobTransform(2 / 3), "[2] 旋钮圆心与填充终点重合");
   eq(react.findAll("tick")[0].style.left, internals.knobOffsetOf(0), "[2] 刻度也走同一套内缩几何（首刻度不顶出左端）");
   eq(react.findAll("tick")[3].style.left, internals.knobOffsetOf(1), "[2] 末刻度不顶出右端");
   ok(react.find("anchor").getAttribute("hidden") !== null, "[2] 锚点自身不可见（输入框工具行不出现任何东西）");
@@ -212,7 +220,7 @@ section("2b. 顶头适配：旋钮与滑条同高，且两端都不越界");
     track(d.react, 0, 300).fire("onPointerDown", { clientX: 0, pointerId: 1 }); // 远在左端之外
     await pressAndSettle(d, 0);
     releaseAndSettle(d);
-    eq(d.react.find("knob").style.left, internals.knobOffsetOf(0), "[2b] 拖到最左 → 旋钮贴左端圆角内（圆心不越界）");
+    eq(d.react.find("knob-motion").style.transform, knobTransform(0), "[2b] 拖到最左 → 旋钮贴左端圆角内（圆心不越界）");
     eq(d.host.selects[d.host.selects.length - 1].reasoningEffort, "off", "[2b] 最左端映射到第一档");
   }
 
@@ -221,7 +229,7 @@ section("2b. 顶头适配：旋钮与滑条同高，且两端都不越界");
     const d = await setup();
     await pressAndSettle(d, 300);
     releaseAndSettle(d);
-    eq(d.react.find("knob").style.left, internals.knobOffsetOf(1), "[2b] 拖到最右 → 旋钮贴右端圆角内（不会被菜单裁掉）");
+    eq(d.react.find("knob-motion").style.transform, knobTransform(1), "[2b] 拖到最右 → 旋钮贴右端圆角内（不会被菜单裁掉）");
     eq(d.host.selects[d.host.selects.length - 1].reasoningEffort, "max", "[2b] 最右端映射到最高档");
   }
 }
@@ -340,17 +348,22 @@ section("5. 拖动期间**零写回**（不触发整树重渲染），档位文�
   // ⚠️ 契约（2026-11-17 修订）：
   //   每次跨档 `directory.select()` 都会更新**全局 store** → **整个 DSH UI 重渲染**
   //   （用户实测：连"启用智能体团队协作"开关都在闪，形容"像刷新桌面"）。
-  //   所以拖动期**一次都不写回**，档位文字改成**命令式改官方那个值元素**（不经过 store）。
+  //   覆盖文字只更新预览属性，保留 DSH 用于测量工具栏宽度的文字节点。
   eq(host.selects.length, 0, "[5] 拖动跨档【不写回】宿主（避免全局 store 更新 → 整树重渲染/闪烁）");
   const officialSpans = menu.effortRow.children.filter((child) => child.tagName === "SPAN");
   eq(officialSpans.length, 2, "[5] 官方两个 span 仍然只有两个");
   eq(officialSpans[0].textContent, "推理等级", "[5] 官方 label 文字没被改写");
-  eq(officialSpans[1].textContent, "Low", "[5] 官方值文字被【本地命令式】改成 Low（不写 store）");
-  eq(menu.seatEffortEl.textContent, "Low", "[5] 「收起态」那行（模型席上的档位）也实时变 Low ✓（命令式，不写 store）");
+  eq(officialSpans[1].textContent, "High", "[5] 拖动时保留菜单的官方文字");
+  eq(menu.seatEffortEl.textContent, "High", "[5] 拖动时保留模型按钮的官方文字");
+  eq(displayedEffort(officialSpans[1]), "Low", "[5] 菜单覆盖文字实时显示 Low");
+  eq(displayedEffort(menu.seatEffortEl), "Low", "[5] 模型按钮覆盖文字实时显示 Low");
 
   track(react).fire("onPointerUp", {});
   await settle();
   eq(host.selects.length, 1, "[5] 松手时才写回一次");
+  eq(officialSpans[1].getAttribute("data-ces-preview"), null, "[5] 松手后清理菜单覆盖文字");
+  eq(menu.seatEffortEl.getAttribute("data-ces-preview"), null, "[5] 松手后清理模型按钮覆盖文字");
+  eq(menu.seatEffortEl.textContent, "Low", "[5] 松手后模型按钮显示已提交的文字");
   eq(JSON.stringify(host.selects[0]), JSON.stringify({
     provider: "deepseek",
     model: "deepseek-v41-flash",
@@ -510,8 +523,8 @@ section("10. 位置驱动的色彩与粒子（蓝 → 紫 → 深紫，粒子越
   near(Number(react.find("root").style["--ces-energy"]), 0.5, "[10] high 档能量强度 = 0.5", 1e-6);
   eq(visibleStarCount(react), 11, "[10] high 档：一半粒子出现（22 × 0.5）");
   ok(internals.fillBackgroundFor(H).indexOf("linear-gradient(90deg, rgb(77,147,248), rgb(147,51,234))") === 0, "[10] high 档填充是**左蓝右紫**渐变");
-  eq(react.find("fill").style.background, internals.fillBackgroundFor(2 / 3), "[10] high 档渲染出来的就是那个渐变");
-  eq(react.find("energy").style.width, react.find("fill").style.width, "[10] 能量条宽度 = 填充宽度（未达到的部分不显示能量条）");
+  eq(react.find("fill").style.backgroundImage, internals.fillBackgroundFor(2 / 3), "[10] high 档渲染出来的就是那个渐变");
+  eq(react.find("energy").parentNode, react.find("fill").parentNode, "[10] 能量和填充共用裁切层");
   // ── 动画统一：**所有出现粒子的档位**都用同一套星空（横穿 + 不消失 + 亮度即大小）
   eq(visibleStarCount(react), 11, "[10] high 档也用星空轨道（不再有「低于 MAX 另一套」）");
   eq(visibleStarCount(react), 11, "[10] high 档：一半星星出现（22 × 0.5）");
@@ -528,7 +541,7 @@ section("10. 位置驱动的色彩与粒子（蓝 → 紫 → 深紫，粒子越
 
   // ── 星星不能被星云的渐入压暗（high 档星云 0.5 → 星星仍要看得见）
   near(Number(react.find("energy").style.opacity ?? internals.energyFor(H)), 0.5, "[10] high 档星云层透明度 = 0.5（前置）", 1e-6);
-  eq(react.find("stars").style.width, react.find("fill").style.width, "[10] 星星层与填充层同宽（右边未达到的部分没有星星）");
+  eq(react.find("stars").parentNode, react.find("visuals"), "[10] 星星固定行程，随填充统一裁切");
   const starLayerOpacity = Number(react.find("stars").style.opacity);
   ok(starLayerOpacity >= 0.75, `[10] high 档星星层不透明度 = ${starLayerOpacity}（≥0.75，不再被星云的 0.5 压暗）`);
   ok(starLayerOpacity > internals.energyFor(H), "[10] 星星层比星云层更实（星云负责渐入，星星负责看得见）");
@@ -548,7 +561,7 @@ section("10. 位置驱动的色彩与粒子（蓝 → 紫 → 深紫，粒子越
   eq(react.find("root").getAttribute("data-energy"), "0", "[10] 第二档：能量层关闭");
   eq(react.find("root").style["--ces-energy"], "0", "[10] 能量强度 0");
   eq(visibleStarCount(react), 0, "[10] 第二档没有粒子（干净蓝）");
-  eq(react.find("fill").style.background, "linear-gradient(90deg, rgb(77,147,248), rgb(77,147,248))", "[10] 第二档填充两端都是蓝（纯蓝段）");
+  eq(react.find("fill").style.backgroundImage, "linear-gradient(90deg, rgb(77,147,248), rgb(77,147,248))", "[10] 第二档填充两端都是蓝（纯蓝段）");
 
   // ── 颜色渐变：第一档到第二档为蓝色，再往右逐渐变紫变深
   eq(internals.fillColorFor(0), "rgb(77,147,248)", "[10] pct=0 蓝");
@@ -588,7 +601,7 @@ section("10. 位置驱动的色彩与粒子（蓝 → 紫 → 深紫，粒子越
   eq(react.find("root").style["--ces-energy"], "1", "[10] 最高档能量强度 = 1");
   eq(visibleStarCount(react), internals.PARTICLES.length, "[10] 最高档粒子全出（渲染一致）");
   ok(internals.fillBackgroundFor(1).indexOf("linear-gradient(90deg, rgb(77,147,248), rgb(76,29,149))") === 0, "[10] 最高档填充是左蓝右深紫");
-  eq(react.find("energy").style.width, react.find("fill").style.width, "[10] 最高档能量条仍然只覆盖已填充段");
+  eq(react.find("visuals").style["--ces-fill-edge"], internals.knobOffsetOf(1), "[10] 最高档能量和填充的裁切边界一致");
   ok(react.find("sweep") !== null, "[10] 有扫光层");
   ok(internals.CSS.indexOf("transform:translateX(100%);animation:ces-sweep") > 0, "[10] 扫光方向也改成从右往左");
   ok(menu.effortRow.style.boxShadow.indexOf("rgba(168,85,247,") >= 0, "[10] 官方那一行描上紫边（内联、强度跟能量走）");
@@ -800,9 +813,7 @@ section("14. 官方数值文字（Max / High）的颜色");
   // 拖到最高档 → 文字变成紫罗兰
   await pressAndSettle(ctx14, 300);
   eq(menu.effortValueEl.style.color, "rgb(139,92,246)", "[14] 拖到 Max：文字直接变紫罗兰");
-  // ⚠️ 2026-11-17 契约变了：拖动中**命令式**改官方值文字（为了不写 store、不触发整树重渲染）；
-  //    松手提交后由官方自己接回真值 ✓。所以这里断言的是"本地写入生效了" ✓。
-  eq(menu.effortValueEl.textContent, "Max", "[14] 拖动中文字被【本地命令式】改成 Max（不写 store ✓，松手后官方接回）");
+  eq(displayedEffort(menu.effortValueEl), "Max", "[14] 拖动时菜单覆盖文字显示 Max");
 
   // 关掉菜单 → 还原成原来的内联颜色（通常是空）
   const { menu: menu3, bundle } = await setup();
@@ -833,19 +844,15 @@ section("15. 收起态模型席按钮上的档位（点开之前就看得见）"
   eq(closed.menu.seatLabelEl.textContent, "DeepSeek-V41-Flash", "[15] 模型名文字没被动过");
   ok(closed.react.find("track") === null, "[15] 菜单没打开时不注入滑条（前置条件，说明上面那条不是靠滑条生效的）");
 
-  // 打开菜单后：拖动改档位 → 菜单里的数值跟着草稿、席上的档位跟已生效
   const ctx15 = await setup();
   const { react, internals, menu, bundle, document } = ctx15;
 
-  // 拖动中：官方席显示的是**已生效**档位，所以它的颜色不该跟着草稿跑
   await pressAndSettle(ctx15, 300);
   eq(menu.effortValueEl.style.color, "rgb(139,92,246)", "[15] 菜单里那一行跟着草稿变成 Max 色");
   eq(menu.seatEffortEl.style.color, internals.valueColorFor(1), "[15] 席按钮颜色跟随拖动（2026-11-17 用户「一起跟吧」✓）");
   await releaseAndSettle(ctx15);
   eq(menu.seatEffortEl.style.color, "rgb(139,92,246)", "[15] 提交后席按钮跟上 Max 色");
-  // （2026-11-17）契约改了：席上的**文字**跟着拖动实时变 ✓（命令式写入、不写 store ✓）；
-  // **颜色**仍按已生效档位 ✓（避免颜色乱跳 ✓）。
-  eq(menu.seatEffortEl.textContent, "Max", "[15] 席上文字跟着拖动实时变 Max（命令式 ✓，颜色仍按已生效档位）");
+  eq(menu.seatEffortEl.textContent, "Max", "[15] 提交后模型按钮显示 Max");
 
   // 官方重渲染换了那个节点 → 桥要重新抓到并补色
   const oldEl = menu.seatEffortEl;
@@ -1098,10 +1105,10 @@ section("18. 连续运动引擎：接线层（按下/拖动/松手/键盘只改�
   // ① 按下不瞬移：按下后**不泵帧**，位置应停在原处（引擎还没走）
   {
     const ctx = await setup();
-    const before = ctx.react.find("knob").style.left;
+    const before = ctx.react.find("knob-motion").style.transform;
     track(ctx.react).fire("onPointerDown", { clientX: 300, pointerId: 1 });
     for (let m = 0; m < 6; m += 1) await Promise.resolve();
-    const after = ctx.react.find("knob").style.left;
+    const after = ctx.react.find("knob-motion").style.transform;
     eq(after, before, "[18] 按下瞬间**不瞬移**（位置停在原处，等引擎追过去）");
   }
 
@@ -1109,20 +1116,20 @@ section("18. 连续运动引擎：接线层（按下/拖动/松手/键盘只改�
   {
     const ctx = await setup();
     const I = ctx.internals;
-    /** 从 calc(14px + <pct> * (100% - 28px)) 里取出 pct。 */
+    /** 从旋钮移动层的 translateX 中读取位置。 */
     const pctOf = (css) => {
-      const m = /\+ ([\d.]+) \*/.exec(String(css));
-      return m === null ? null : Number(m[1]);
+      const m = /^translateX\(([\d.]+)%\)$/.exec(String(css));
+      return m === null ? null : Number(m[1]) / 100;
     };
     track(ctx.react).fire("onPointerDown", { clientX: 300, pointerId: 1 });
-    let prev = pctOf(ctx.react.find("knob").style.left);
-    ok(prev !== null, "[18] 位置是 calc() 形式（能解析出 pct）");
+    let prev = pctOf(ctx.react.find("knob-motion").style.transform);
+    ok(prev !== null, "[18] 旋钮位置以 translateX 存储");
     let maxJump = 0;
     const seen = [];
     for (let f = 0; f < 30; f += 1) {
       ctx.flushFrames(1, 16);
       for (let m = 0; m < 6; m += 1) await Promise.resolve();
-      const now = pctOf(ctx.react.find("knob").style.left);
+      const now = pctOf(ctx.react.find("knob-motion").style.transform);
       maxJump = Math.max(maxJump, Math.abs(now - prev));
       prev = now;
       seen.push(now);
@@ -1149,7 +1156,7 @@ section("18. 连续运动引擎：接线层（按下/拖动/松手/键盘只改�
     const ctx = await setup();
     await pressAndSettle(ctx, 0);
     await releaseAndSettle(ctx);
-    eq(ctx.react.find("knob").style.left, ctx.internals.knobOffsetOf(0), "[18] 吸附完成后精确落在档位点");
+    eq(ctx.react.find("knob-motion").style.transform, knobTransform(0), "[18] 吸附完成后精确落在档位点");
     eq(ctx.react.find("track").getAttribute("aria-valuenow"), "0", "[18] 吸附完成后读数 = 落点档位");
   }
 
@@ -1160,19 +1167,19 @@ section("18. 连续运动引擎：接线层（按下/拖动/松手/键盘只改�
     await pressOnly(ctx, 150); // 指针落在中间（不是档位点）
     await runFrames(ctx);
     const pct = (150 - I.KNOB_RADIUS) / (300 - 2 * I.KNOB_RADIUS);
-    eq(ctx.react.find("knob").style.left, I.knobOffsetOf(I.clamp01(pct)), "[18] 拖动中追上指针后停在指针处（不跳回档位）");
+    eq(ctx.react.find("knob-motion").style.transform, knobTransform(I.clamp01(pct)), "[18] 拖动中追上指针后停在指针处（不跳回档位）");
   }
 
   // ⑥ 键盘：只改目标，位置连续过去（不瞬移）
   {
     const ctx = await setup();
-    const before = ctx.react.find("knob").style.left;
+    const before = ctx.react.find("knob-motion").style.transform;
     const trackNode = ctx.react.find("track");
     trackNode.fire("onKeyDown", { key: "Home", preventDefault() {} });
     for (let m = 0; m < 6; m += 1) await Promise.resolve();
-    eq(ctx.react.find("knob").style.left, before, "[18] 键盘改档也不瞬移（位置交给引擎）");
+    eq(ctx.react.find("knob-motion").style.transform, before, "[18] 键盘改档也不瞬移（位置交给引擎）");
     await runFrames(ctx);
-    eq(ctx.react.find("knob").style.left, ctx.internals.knobOffsetOf(0), "[18] 键盘目标最终精确到位");
+    eq(ctx.react.find("knob-motion").style.transform, knobTransform(0), "[18] 键盘目标最终精确到位");
   }
 
   // ⑦ 卸载后帧循环必须停（否则 setDraft 到已卸载组件）
@@ -1192,8 +1199,8 @@ section("18. 连续运动引擎：接线层（按下/拖动/松手/键盘只改�
 section("19. 两种动画模式：简洁 / 完整，且都不受系统「减少动态效果」影响");
 {
   const pctOf = (c) => {
-    const m = /\+ ([\d.]+) \*/.exec(c.react.find("knob").style.left || "");
-    return m ? parseFloat(m[1]) : 0;
+    const m = /^translateX\(([\d.]+)%\)$/.exec(c.react.find("knob-motion").style.transform || "");
+    return m ? parseFloat(m[1]) / 100 : 0;
   };
   const run = async (c, frames, dt = 16) => {
     for (let i = 0; i < frames; i += 1) {
@@ -1306,8 +1313,8 @@ section("20. 指针速度不得冻结（滑块跑到鼠标一侧的回归）");
   {
     const c = await setup();
     const W = 300;
-    const pctOf = (css) => { const m = /\+ ([\d.]+) \*/.exec(String(css)); return m === null ? null : Number(m[1]); };
-    const readPct = () => pctOf(c.react.find("knob").style.left);
+    const pctOf = (css) => { const m = /^translateX\(([\d.]+)%\)$/.exec(String(css)); return m === null ? null : Number(m[1]) / 100; };
+    const readPct = () => pctOf(c.react.find("knob-motion").style.transform);
     const at = (pct) => 14 + pct * (W - 28);
 
     // 按下并追到位
@@ -1368,8 +1375,8 @@ section("20. 指针速度不得冻结（滑块跑到鼠标一侧的回归）");
   {
     const c = await setup();
     const W = 300;
-    const pctOf = (css) => { const m = /\+ ([\d.]+) \*/.exec(String(css)); return m === null ? null : Number(m[1]); };
-    const readPct = () => pctOf(c.react.find("knob").style.left);
+    const pctOf = (css) => { const m = /^translateX\(([\d.]+)%\)$/.exec(String(css)); return m === null ? null : Number(m[1]) / 100; };
+    const readPct = () => pctOf(c.react.find("knob-motion").style.transform);
     const at = (pct) => 14 + pct * (W - 28);
 
     // 按下并追到位
@@ -1422,7 +1429,7 @@ section("21. 官方菜单改档后，引擎必须跟随（防瞬移）");
   //
   // 用 host.store.set 模拟官方那条改档路径（真机里就是 ModelSelect 的 submit）。
   const W = 300;
-  const pctOf = (css) => { const m = /\+ ([\d.]+) \*/.exec(String(css)); return m === null ? null : Number(m[1]); };
+  const pctOf = (css) => { const m = /^translateX\(([\d.]+)%\)$/.exec(String(css)); return m === null ? null : Number(m[1]) / 100; };
 
   async function scene21() {
     const document = createDocument();
@@ -1436,7 +1443,7 @@ section("21. 官方菜单改档后，引擎必须跟随（防瞬移）");
     return {
       bundle, host, menu, react,
       track: () => { const n = react.find("track"); if (n) n.rect = { left: 0, top: 0, right: W, bottom: 28, width: W, height: 28 }; return n; },
-      readPct: () => pctOf(react.find("knob").style.left),
+      readPct: () => pctOf(react.find("knob-motion").style.transform),
       at: (pct) => 14 + pct * (W - 28),
       /** 模拟官方菜单改档：直接改共享 store（= ModelSelect 的 submit 效果） */
       officialSelectTo(id) {
@@ -1537,8 +1544,8 @@ section("21. 官方菜单改档后，引擎必须跟随（防瞬移）");
 section("22. 松手手感：两种模式都是动过去而不是瞬跳");
 {
   const pctOf = (c) => {
-    const m = /\+ ([\d.]+) \*/.exec(c.react.find("knob").style.left || "");
-    return m ? parseFloat(m[1]) : 0;
+    const m = /^translateX\(([\d.]+)%\)$/.exec(c.react.find("knob-motion").style.transform || "");
+    return m ? parseFloat(m[1]) / 100 : 0;
   };
   for (const mode of ["full", "quick"]) {
     const c = await setup({ reducedMotion: true });     // 系统开着减少动态，也必须一模一样
@@ -1668,8 +1675,8 @@ section("51. 快速动画（Codex 手感）：不跟手 + 一档一格 + 约 67m
   // ③ 行为：不跟手 + 一档一格
   {
     const pctOf = (c) => {
-      const mm = /\+ ([\d.]+) \*/.exec(c.react.find("knob").style.left || "");
-      return mm ? parseFloat(mm[1]) : 0;
+      const mm = /^translateX\(([\d.]+)%\)$/.exec(c.react.find("knob-motion").style.transform || "");
+      return mm ? parseFloat(mm[1]) / 100 : 0;
     };
     const pump = async (c, n) => { for (let i = 0; i < n; i += 1) { c.flushFrames(1, 16); for (let k = 0; k < 6; k += 1) await Promise.resolve(); } };
 
@@ -1767,7 +1774,10 @@ for (const mode of ["full", "quick", "fast", "smooth"]) {
     eq(c.react.renderCount - before, 0, "[53] " + mode + " 连续 120 次拖动不重绘组件");
     eq(reads, 1, "[53] " + mode + " 一次稳定布局的拖动只测量一次");
     eq(c.host.selects.length, 0, "[53] " + mode + " 拖动期间不提交");
-    const displayed = c.menu.seatEffortEl.textContent;
+    eq(c.menu.effortValueEl.textContent, "High", "[53] " + mode + " 连续跨档保留菜单原文字");
+    eq(c.menu.seatEffortEl.textContent, "High", "[53] " + mode + " 连续跨档保留模型按钮原文字");
+    const displayed = displayedEffort(c.menu.seatEffortEl);
+    eq(displayedEffort(c.menu.effortValueEl), displayed, "[53] " + mode + " 菜单与模型按钮的预览一致");
     eq(c.react.find("track").getAttribute("aria-valuetext"), displayed, "[53] " + mode + " 读屏值与菜单预览相同");
     track(c.react).fire("onPointerUp", { pointerId: 1 });
     await settle();
@@ -1780,6 +1790,21 @@ for (const mode of ["full", "quick", "fast", "smooth"]) {
     proto.getBoundingClientRect = measure;
     c.react.unmount();
   }
+}
+
+{
+  const c = await setup();
+  track(c.react).fire("onPointerDown", { clientX: 290, pointerId: 1 });
+  eq(displayedEffort(c.menu.seatEffortEl), "Max", "[53] 关闭菜单前模型按钮正在预览 Max");
+  c.menu.close();
+  c.bundle.flushObservers();
+  c.bundle.flushFrames(1);
+  await settle();
+  eq(c.menu.effortValueEl.getAttribute("data-ces-preview"), null, "[53] 关闭菜单清除被移除节点的覆盖文字");
+  eq(c.menu.seatEffortEl.getAttribute("data-ces-preview"), null, "[53] 关闭菜单清除模型按钮的覆盖文字");
+  eq(c.menu.seatEffortEl.textContent, "High", "[53] 关闭菜单后显示原来的档位");
+  eq(c.host.selects.length, 0, "[53] 关闭菜单取消预览");
+  c.react.unmount();
 }
 
 section("54. 换模型时取消旧操作");
@@ -1816,14 +1841,14 @@ section("Auto 由官方菜单选择，滑条只控制装饰");
   await releaseAndSettle(c);
   eq(c.host.selects.length, writes, "拖动途中官方切入 Auto，原手势失效");
   await pressAndSettle(c, 116);
-  const left = c.react.find("knob").style.left;
+  const left = c.react.find("knob-motion").style.transform;
   eq(c.menu.effortValueEl.textContent, "Auto", "Auto 下拖动时菜单始终显示 Auto");
   eq(c.menu.seatEffortEl.textContent, "Auto", "模型按钮也显示 Auto");
   await releaseAndSettle(c);
-  eq(c.react.find("knob").style.left, left, "Auto 松手停在自由拖动的位置");
+  eq(c.react.find("knob-motion").style.transform, left, "Auto 松手停在自由拖动的位置");
   track(c.react).fire("onKeyDown", { key: "End" });
   await runFrames(c);
-  ok(c.react.find("knob").style.left !== left, "Auto 下键盘也能移动装饰");
+  ok(c.react.find("knob-motion").style.transform !== left, "Auto 下键盘也能移动装饰");
   eq(track(c.react).getAttribute("aria-valuetext"), "Auto", "辅助技术读到 Auto");
   eq(c.host.selects.length, writes, "Auto 下拖动、松手和键盘均不写宿主");
   c.host.store.set(snapshotFor(model, "low"));
@@ -1838,10 +1863,10 @@ section("Auto 由官方菜单选择，滑条只控制装饰");
   const a = await setup({ host: { model: single }, menu: { effortLabel: "Auto" } });
   await pressAndSettle(a, 61);
   await releaseAndSettle(a);
-  const first = a.react.find("knob").style.left;
+  const first = a.react.find("knob-motion").style.transform;
   await pressAndSettle(a, 190);
   await releaseAndSettle(a);
-  ok(first !== a.react.find("knob").style.left, "只有默认 Auto 的模型仍可自由拖动");
+  ok(first !== a.react.find("knob-motion").style.transform, "只有默认 Auto 的模型仍可自由拖动");
   eq(a.host.selects.length, 0, "只有 Auto 的模型零写回");
   a.host.store.set({ ...snapshotFor(single), groups: [] });
   await settle();
@@ -1889,14 +1914,14 @@ section("55. 自定义外观和首次使用提示");
   eq(c.react.find("particle").getAttribute("data-symbol"), "✿", "[55] 粒子显示用户输入的一个符号");
   eq(c.host.selects.length, 0, "[55] 修改外观不改变推理档位");
   await pressAndSettle(c, 300);
-  const fill = c.react.find("fill").style.background;
+  const fill = c.react.find("fill").style.backgroundImage;
   ok(fill.includes("rgb(18,119,85)") && fill.includes("rgb(86,18,52)"), "[55] 拖到最高档时两端都使用所选颜色");
   await releaseAndSettle(c);
   eq(I.normalizeSettings({startColor: "invalid"}).startColor, "#4d93f8", "[55] 无效颜色回退到默认");
   I.writeSettings(I.schemaDefaults());
   await settle();
   eq(c.react.find("root").getAttribute("data-shape"), "dot", "[55] 恢复默认圆点");
-  eq(c.react.find("fill").style.background, I.fillBackgroundFor(1), "[55] 恢复经典渐变");
+  eq(c.react.find("fill").style.backgroundImage, I.fillBackgroundFor(1), "[55] 恢复经典渐变");
   c.react.unmount();
 }
 
@@ -2040,7 +2065,7 @@ section("58. 自选粒子效果与平滑吸附");
   track(c.react).fire("onPointerDown", {clientX:150,pointerId:1,button:0});
   await runFrames(c, 90);
   // x=150 在 300px 轨道正中间，映射到 High（2/3）。
-  eq(c.react.find("knob").style.left,I.knobOffsetOf(2/3),"[58] 拖动期间就向显示的档位靠拢");
+  eq(c.react.find("knob-motion").style.transform,knobTransform(2/3),"[58] 拖动期间就向显示的档位靠拢");
   eq(c.host.selects.length,0,"[58] 预览档位不写宿主");
   function relativeSpeed(i, pct) {
     return speeds[i].playbackRate * I.starDurationFor(i) / (parseFloat(far[i].style.animationDuration) * I.speedFor(pct));
@@ -2067,6 +2092,44 @@ section("58. 自选粒子效果与平滑吸附");
   await settle();
   eq(c.react.findAll("far-star").length,0,"[58] 关闭远景单独移除小星");
   ok(!!c.react.find("meteor") && !!c.react.find("burst"),"[58] 其他选项保持开启");
+  c.react.unmount();
+}
+
+section("60. 拖动位置和星点更新频率独立");
+{
+  const c = await setup();
+  const { react, internals } = c;
+  const inTrack = (pct) => 14 + pct * 272;
+  await pressAndSettle(c, inTrack(0.4));
+  let writes = 0;
+  let rate = 1;
+  react.find("star").getAnimations = () => [{
+    get playbackRate() { return rate; },
+    set playbackRate(next) { rate = next; writes++; },
+  }];
+  let movements = 0;
+  let previous = react.find("knob-motion").style.transform;
+  for (let i = 1; i <= 120; i++) {
+    track(react).fire("onPointerMove", { clientX: inTrack(0.4 + i * 0.52 / 120), pointerId: 1, buttons: 1 });
+    c.flushFrames(1, 8);
+    await Promise.resolve();
+    const current = react.find("knob-motion").style.transform;
+    if (current !== previous) movements++;
+    previous = current;
+  }
+  ok(movements > 90, "[60] 高频输入时旋钮位置继续逐帧更新");
+  ok(writes > 10 && writes <= 30, "[60] 星点调速每秒最多约 30 次");
+  eq(react.find("fill").style.width, undefined, "[60] 拖动不写填充宽度");
+  eq(react.find("stars").style.width, undefined, "[60] 拖动不改粒子行程");
+  eq(react.find("knob").style.left, undefined, "[60] 拖动不写旋钮 left");
+  await runFrames(c, 90, 8);
+  near(rate, internals.speedFor(0.92), "[60] 旋钮追到位后粒子速度同步到准确位置");
+  eq(c.host.selects.length, 0, "[60] 保持按住时没有提交");
+  ok(/"frameMs":8/.test(internals.dumpTrace()) && internals.dumpTrace().includes('"paintMs":'),
+    "[60] 拖动诊断记录帧间隔和绘制耗时");
+  await releaseAndSettle(c);
+  eq(c.host.selects.length, 1, "[60] 松手只提交一次");
+  eq(c.host.selects[0].reasoningEffort, "max", "[60] 松手提交显示的 Max");
   c.react.unmount();
 }
 

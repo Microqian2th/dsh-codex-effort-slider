@@ -19,6 +19,7 @@
 
 | 贡献者 | 贡献 |
 | --- | --- |
+| [ycy0820](https://github.com/ycy0820) | [#35](https://github.com/Microqian2th/dsh-codex-effort-slider/issues/35) 提出切换模型时沿用推理档位的需求，提供复现步骤、档位匹配方案和本地验证结果。 |
 | **CherryMian** | #24：定位并修复拖动期的 layout thrashing（MutationObserver rAF 防抖）✓ |
 | **Joey0609** | #26：兼容 Codex 订阅的多行菜单，菜单不再被 resize 关闭 ✓ |
 | **Mortal520** | #27：拖动 1:1 跟手 / 零重渲染方案 ✓（方向被采纳并实测，因删除了「档位 → 视觉」渲染通道未直接合并 ✗） |

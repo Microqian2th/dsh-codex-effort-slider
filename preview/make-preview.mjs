@@ -98,6 +98,12 @@ const { fns, particles } = extractFunctions([
   "valueColorFor",
   // 连续运动引擎：预览页用**同一份**函数跑，观感才与真插件逐帧一致
   "clampAbs",
+  "indexOfLevel",
+  "manualLevels",
+  "isAutoLevel",
+  "carriedLevelIndex",
+  "setSeatLevels",
+  "snapOnRelease",
   "motionStep",
   "motionSettled",
   "decayPointerSpeed",
@@ -225,9 +231,9 @@ h1{margin:0;font-size:clamp(23px,5vw,32px);letter-spacing:-.04em;line-height:1.2
 .mock-cellValue{text-overflow:ellipsis;white-space:nowrap;text-align:right;min-width:0;color:var(--dsw-alias-label-tertiary);flex:auto;overflow:hidden}
 .mock-composer{margin-top:13px;display:flex;justify-content:flex-end}
 /* 复刻官方**收起态**模型席按钮（triggerLabel / triggerEffort 两个 span） */
-.mock-trigger{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:10px;background:var(--dsw-alias-bg-layer-3);color:var(--dsw-alias-label-primary);font-size:13px}
-.mock-triggerLabel{font-weight:600}
-.mock-triggerEffort{color:var(--dsw-alias-label-caption);font-weight:500}
+.mock-trigger{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:360px;height:28px;padding:0 4px 0 8px;border:0;border-radius:10px;background:var(--dsw-alias-bg-layer-3);color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;line-height:20px;cursor:pointer}
+.mock-triggerLabel{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mock-triggerEffort{flex-shrink:1000;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-caption)}
 .controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:18px 0 0}
 .controls select,.page-head button,.back-to-slider{font:inherit;font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-3);color:inherit;cursor:pointer}
 .page-head button:hover,.back-to-slider:hover{background:var(--dsw-alias-interactive-bg-hover)}
@@ -239,6 +245,7 @@ ${css}
 .embedded-settings{margin-top:18px}
 .embedded-settings .ces-set{position:static;width:100%;min-width:0;max-width:none;max-height:none;padding:18px;box-shadow:none;border-radius:18px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);overflow:visible}
 .embedded-settings .ces-set__title{font-size:19px;font-weight:650}
+.embedded-settings .ces-set__body{padding:0;overflow:visible}
 .settings-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px;margin:12px 0}
 .settings-controls .ces-set__appearance{padding:10px;margin:0;min-width:0}
 .embedded-settings .ces-set__group label{min-height:25px}
@@ -266,14 +273,14 @@ ${css}
         </div>
       </div>
       <div class="mock-composer">
-        <div class="mock-trigger" id="seat">
+        <button type="button" class="mock-trigger" id="seat" tabindex="-1">
           <span class="mock-triggerLabel">DeepSeek-V4.1-Flash</span>
           <span class="mock-triggerEffort" id="seatEffort">High</span>
-        </div>
+        </button>
       </div>
     </div>
     <div class="controls">
-      <label for="levels">档位示例</label>
+      <label for="levels">模拟切换模型</label>
       <select id="levels">
         <option value="4">四档 · Off / Low / High / Max</option>
         <option value="2">两档 · High / Max</option>
@@ -295,13 +302,26 @@ ${constantNames.map((n) => `var ${n} = ${JSON.stringify(constants[n])};`).join("
 /* 星尘参数表：抽出来的 starDelayFor 会读 PARTICLES，这里必须真的建出来
    （少了它预览页会 ReferenceError 整个脚本挂掉 —— 生成期有守卫盯着这件事）。 */
 var PARTICLES = ${JSON.stringify(particles)};
-var LEVELS = {
+var CATALOGS = {
   "4": [{id:"off",name:"Off"},{id:"low",name:"Low"},{id:"high",name:"High"},{id:"max",name:"Max"}],
   "2": [{id:"high",name:"High"},{id:"max",name:"Max"}],
   "6": [{id:"off",name:"Off"},{id:"minimal",name:"Minimal"},{id:"low",name:"Low"},{id:"medium",name:"Medium"},{id:"xhigh",name:"XHigh"},{id:"max",name:"Max"}]
 };
 var current = "4";
-var index = 2;
+var LEVELS = {};
+function previewLevels(key, selectedId) {
+  return manualLevels(CATALOGS[key], "deepseek-account", "high", selectedId, readSettings().showOff);
+}
+function refreshLevels(selectedId) {
+  Object.keys(CATALOGS).forEach(function (key) {
+    var list = previewLevels(key, key === current ? selectedId : null);
+    LEVELS[key] = list;
+    if (key === current) setSeatLevels(document.getElementById("seatEffort"), list.map(function (level) { return level.name; }).join("\\n"));
+    document.querySelector('#levels option[value="' + key + '"]').textContent = list.length + " 档（" + list.map(function (level) { return level.name; }).join("/") + "）";
+  });
+}
+refreshLevels(null);
+var index = indexOfLevel(LEVELS[current], "high");
 var activePointerId = null;
 
 /* ── 复刻插件的 DOM 桥：同样 4 个内联样式 + append 一个容器 ── */
@@ -500,6 +520,7 @@ function onMove(event) {
     var raw = (pct - lastPtrPct) / dtPtr;
     motion.vPtr = motion.vPtr * (1 - POINTER_SPEED_EMA) + clampAbs(raw, MOTION.vmax) * POINTER_SPEED_EMA;
   }
+  motion.snap = null;
   lastPtrPct = pct;
   lastPointerAt = now;
   var count = LEVELS[current].length;
@@ -524,11 +545,13 @@ function onMove(event) {
 }
 
 var detentIndex = -1;
+var dragStartIndex = 0;
 
 track.addEventListener("pointerdown", function (event) {
   if (event.button !== 0 || activePointerId !== null) return;
   track.setPointerCapture(event.pointerId);
   activePointerId = event.pointerId;
+  dragStartIndex = index;
   snapIndex = null;
   lastPtrPct = null;
   detentIndex = -1;
@@ -542,17 +565,24 @@ track.addEventListener("pointermove", function (event) {
 function end(event) {
   if (activePointerId === null || (event && event.pointerId !== activePointerId)) return;
   activePointerId = null;
+  if (syncVisibleLevels()) return;
   var count = LEVELS[current].length;
   snapIndex = index;
-  motion.target = pctFromIndex(index, count);
+  snapOnRelease(motion, pctFromIndex(index, count), motionMode());
+  if (motion.snap) lastTs = nowMs();
   motion.vPtr = 0;
   render(motion.x);
   startFrames();
 }
 track.addEventListener("pointerup", end);
-track.addEventListener("pointercancel", end);
-track.addEventListener("lostpointercapture", end);
-window.addEventListener("blur", function () { end(); });
+function cancelDrag(event) {
+  if (activePointerId === null || (event.pointerId !== undefined && event.pointerId !== activePointerId)) return;
+  activePointerId = null;
+  resetPosition(dragStartIndex);
+}
+track.addEventListener("pointercancel", cancelDrag);
+track.addEventListener("lostpointercapture", cancelDrag);
+window.addEventListener("blur", cancelDrag);
 track.addEventListener("keydown", function (event) {
   var levels = LEVELS[current];
   var next = null;
@@ -564,6 +594,8 @@ track.addEventListener("keydown", function (event) {
   event.preventDefault();
   burstOnEntry(parts, index, next, levels.length);
   index = next;
+  if (syncVisibleLevels()) return;
+  motion.snap = null;
   snapIndex = next;
   motion.target = pctFromIndex(next, levels.length);
   render(motion.x);
@@ -571,14 +603,32 @@ track.addEventListener("keydown", function (event) {
 });
 
 function setLevels(key) {
-  var previous = LEVELS[current][index].id;
+  if (current === key) return;
+  var previous = LEVELS[current][index];
+  var next = previewLevels(key, null);
+  var nextIndex = readSettings().carryEffort
+    ? carriedLevelIndex({ id: previous.id, name: previous.name, index: index, count: LEVELS[current].length }, next)
+    : Math.floor(next.length / 2);
   current = key;
-  var matching = LEVELS[key].findIndex(function (level) { return level.id === previous; });
-  index = matching >= 0 ? matching : Math.min(index, LEVELS[key].length - 1);
-  // 切档位模型时把引擎重置到当前档位（否则它会带着旧位置滑过去）
+  refreshLevels(null);
+  resetPosition(nextIndex < 0 ? Math.floor(next.length / 2) : nextIndex);
+}
+
+function syncVisibleLevels() {
+  var old = LEVELS[current];
+  var selectedId = old[index].id;
+  if (old.length === previewLevels(current, selectedId).length) return false;
+  refreshLevels(selectedId);
+  resetPosition(indexOfLevel(LEVELS[current], selectedId));
+  return true;
+}
+
+function resetPosition(nextIndex) {
+  index = nextIndex;
+  motion.snap = null;
   cancelFrame(frameHandle);
   frameHandle = null;
-  motion.x = pctFromIndex(index, LEVELS[key].length);
+  motion.x = pctFromIndex(index, LEVELS[current].length);
   motion.v = 0; motion.a = 0; motion.target = motion.x; motion.vPtr = 0;
   snapIndex = null;
   renderTicks();
@@ -589,6 +639,7 @@ function setLevels(key) {
 (function applyQuery() {
   var wanted = (new URLSearchParams(location.search).get("level") || "").toLowerCase();
   if (wanted === "") return;
+  refreshLevels(wanted);
   var levels = LEVELS[current];
   for (var i = 0; i < levels.length; i += 1) {
     if (levels[i].id === wanted) { index = i; return; }
@@ -620,7 +671,7 @@ backToSlider.addEventListener("click", function () {
 var controls = document.createElement("div");
 controls.className = "settings-controls";
 var behavior = document.createElement("div");
-panel.querySelectorAll(":scope > .ces-set__group").forEach(function (group) { behavior.appendChild(group); });
+panel.querySelectorAll(".ces-set__section:not(.ces-set__appearance)").forEach(function (group) { behavior.appendChild(group); });
 var appearance = panel.querySelector(".ces-set__appearance");
 appearance.before(controls);
 controls.append(behavior, appearance);
@@ -640,7 +691,10 @@ track.addEventListener("keydown", function (event) {
 
 motion.x = motion.target = pctFromIndex(index, LEVELS[current].length);
 applyAppearance();
-window.addEventListener(settingsEventName(), function () { applyAppearance(); render(motion.x); });
+window.addEventListener(settingsEventName(), function () {
+  applyAppearance();
+  if (!syncVisibleLevels()) { refreshLevels(LEVELS[current][index].id); render(motion.x); }
+});
 renderTicks();
 render(motion.x);
 </script>

@@ -25,9 +25,9 @@ h1{margin:0;font-size:clamp(23px,5vw,32px);letter-spacing:-.04em;line-height:1.2
 .mock-cellValue{text-overflow:ellipsis;white-space:nowrap;text-align:right;min-width:0;color:var(--dsw-alias-label-tertiary);flex:auto;overflow:hidden}
 .mock-composer{margin-top:13px;display:flex;justify-content:flex-end}
 /* 复刻官方**收起态**模型席按钮（triggerLabel / triggerEffort 两个 span） */
-.mock-trigger{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:10px;background:var(--dsw-alias-bg-layer-3);color:var(--dsw-alias-label-primary);font-size:13px}
-.mock-triggerLabel{font-weight:600}
-.mock-triggerEffort{color:var(--dsw-alias-label-caption);font-weight:500}
+.mock-trigger{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:360px;height:28px;padding:0 4px 0 8px;border:0;border-radius:10px;background:var(--dsw-alias-bg-layer-3);color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;line-height:20px;cursor:pointer}
+.mock-triggerLabel{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mock-triggerEffort{flex-shrink:1000;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-caption)}
 .controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:18px 0 0}
 .controls select,.page-head button,.back-to-slider{font:inherit;font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-3);color:inherit;cursor:pointer}
 .page-head button:hover,.back-to-slider:hover{background:var(--dsw-alias-interactive-bg-hover)}
@@ -57,9 +57,10 @@ h1{margin:0;font-size:clamp(23px,5vw,32px);letter-spacing:-.04em;line-height:1.2
 .ces-inline[data-twinkle='1'] .ces-glint>.ces-star__dot{animation:ces-glint var(--ces-glint-period,2.5s) ease-in-out var(--ces-glint-delay,0s) infinite}@keyframes ces-glint{0%,68%,100%{scale:1;filter:brightness(.9)}84%{scale:1.45;filter:brightness(1.35) drop-shadow(0 0 2px #fff)}}
 .ces-inline[data-energy='0'] .ces-far-star,.ces-inline[data-energy='0'] .ces-glint>.ces-star__dot{animation-play-state:paused}.ces-inline[data-energy='0'] .ces-effects{visibility:hidden}
 .ces-inline[data-twinkle='1'] .ces-glint>.ces-star__dot::after{content:'';position:absolute;left:50%;top:50%;width:7px;height:7px;transform:translate(-50%,-50%);background:#fff8ff;clip-path:polygon(50% 0,57% 42%,100% 50%,57% 58%,50% 100%,43% 58%,0 50%,43% 42%);animation:ces-glint-rays var(--ces-glint-period) ease-in-out var(--ces-glint-delay) infinite}@keyframes ces-glint-rays{0%,68%,100%{opacity:0}84%{opacity:.7}}.ces-inline[data-energy='0'] .ces-glint>.ces-star__dot::after{animation-play-state:paused}
-.ces-set__effects{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px 4px;margin:0;padding:6px 0;border:0}.ces-set__effects legend{padding:0}
 @keyframes ces-star-sweep{0%{transform:translate3d(0,0,0);opacity:0}6%{opacity:1}94%{opacity:1}100%{transform:translate3d(-100%,0,0);opacity:0}}
 .ces-energy__sweep{position:absolute;inset:0;background:linear-gradient(100deg,transparent 18%,rgba(255,255,255,.30) 50%,transparent 82%);transform:translateX(100%);animation:ces-sweep 2.4s linear infinite}
+button > [data-ces-seat-levels]{flex-shrink:0;max-width:10em;text-align:right}
+[data-ces-seat-levels]::before{content:attr(data-ces-seat-levels);content:attr(data-ces-seat-levels) / '';display:block;height:0;overflow:hidden;white-space:pre;visibility:hidden;pointer-events:none}
 [data-ces-preview]{position:relative;-webkit-text-fill-color:transparent}
 [data-ces-preview]::after{content:attr(data-ces-preview);content:attr(data-ces-preview) / '';position:absolute;inset-block-start:0;inset-inline-end:0;white-space:nowrap;pointer-events:none;-webkit-text-fill-color:currentColor}
 @keyframes ces-sweep{0%{transform:translateX(100%)}100%{transform:translateX(-100%)}}
@@ -69,16 +70,28 @@ body[data-ds-dark-theme] .ces-star__dot{background:#f5f3ff;box-shadow:0 0 5px rg
 .ces-inline[data-shape='glyph'] .ces-star__dot{width:auto;height:auto;margin:0;top:50%;background:none;box-shadow:none;color:white;font:8px/1 system-ui;white-space:pre;transform:translate(-50%,-50%) scale(var(--ces-b,1))}
 .ces-inline[data-shape='glyph'] .ces-star__dot::before{content:attr(data-symbol)}
 .ces-hint{position:fixed;z-index:2147482999;pointer-events:none;max-width:calc(100vw - 16px);box-sizing:border-box;padding:5px 9px;border-radius:7px;background:var(--dsw-alias-bg-base,Canvas);color:var(--dsw-alias-label-pri,CanvasText);border:1px solid rgba(127,127,127,.28);box-shadow:0 2px 8px rgba(0,0,0,.2);font:12px/1.4 system-ui}
-.ces-set{max-height:calc(100vh - 16px);overflow:auto}.ces-set input[type='text']{width:5em}.ces-set input[type='color']{width:40px;height:24px;padding:1px;cursor:pointer}
 @media (prefers-reduced-motion: reduce){.ces-energy{transition:none}.ces-energy__sweep{display:none}}
-.ces-set{position:fixed;z-index:2147483000;min-width:252px;max-width:340px;padding:10px 12px;border-radius:10px;box-sizing:border-box;background:var(--dsw-alias-bg-base,#fff);color:var(--dsw-alias-label-pri,#1b1c20);border:1px solid rgba(127,127,127,.28);box-shadow:0 12px 32px rgba(0,0,0,.24);font:13px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif}
-.ces-set__title{font-weight:600;margin:0 0 6px 0}
-.ces-set__row{font-size:12px;opacity:.72;margin-bottom:8px}
-.ces-set__group{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
-.ces-set__group label{display:flex;gap:6px;align-items:center;cursor:pointer}
-.ces-set__actions{display:flex;justify-content:space-between;gap:8px}
-.ces-set__appearance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px;padding:8px;border:1px solid rgba(127,127,127,.3);border-radius:7px}.ces-set__appearance legend{padding:0 4px}.ces-set__appearance .ces-set__group{margin:0}.ces-set__appearance label:has(input[type=color]){flex-direction:column;gap:2px}.ces-set__appearance [role=radiogroup]{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}.ces-set__appearance .ces-set__row,.ces-set__appearance .ces-set__group:has(input[type=text]){grid-column:1/-1}.ces-set__appearance>button{grid-column:1/-1;justify-self:start}
-.ces-set button{cursor:pointer;font:inherit;color:inherit;padding:4px 10px;border-radius:6px;border:1px solid rgba(127,127,127,.35);background:transparent}
+.ces-set{--ces-line:rgba(128,128,138,.32);position:fixed;z-index:2147483000;width:min(342px,calc(100vw - 16px));max-height:calc(100vh - 16px);flex-direction:column;padding:12px 0;border-radius:12px;box-sizing:border-box;background:var(--dsw-alias-bg-base,#fff);color:var(--dsw-alias-label-pri,#1b1c20);border:1px solid var(--ces-line);box-shadow:0 12px 32px rgba(0,0,0,.24);font:13px/1.45 system-ui,-apple-system,'Segoe UI',sans-serif;accent-color:#7aaaff}
+.ces-set__title{font-size:15px;font-weight:600;margin:0 15px 8px}
+.ces-set__body{overflow:auto;overscroll-behavior:contain;padding:0 12px 2px}
+.ces-set__section{min-width:0;margin:0;padding:6px 12px 11px;border:1px solid var(--ces-line);border-radius:8px}
+.ces-set__section+.ces-set__section{margin-top:9px}.ces-set__section>legend{font-size:13px;font-weight:600;padding:0 5px;margin-left:-5px}
+.ces-set__group{display:grid;gap:6px}.ces-set__group label{display:flex;gap:6px;align-items:center;cursor:pointer;min-height:20px}
+.ces-set input{margin:0;flex:none}.ces-set input:is([type=checkbox],[type=radio]){width:14px;height:14px;cursor:pointer}
+.ces-set__group--motion{grid-template-columns:23% 1fr 1fr;align-items:center}.ces-set__category,.ces-set__row,.ces-set__effects legend{font-size:12px;opacity:.8}
+.ces-set__features .ces-set__group+.ces-set__group{margin-top:7px}.ces-set__hint{display:block;margin:-2px 0 0 20px;font-size:12px;line-height:1.5;opacity:.72}
+.ces-set__appearance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px 5px}
+.ces-set__appearance>*:not(.ces-set__group--color),.ces-set__row{grid-column:1/-1}
+.ces-set__group--reachedTicks{grid-template-columns:auto auto auto;justify-content:space-between;gap:5px 4px}
+.ces-set__group--particleShape,.ces-set__effects{grid-template-columns:1fr 1fr;gap:6px 10px}
+.ces-set__group--color label{flex-direction:row-reverse;justify-content:flex-end;font-size:12px}
+.ces-set input[type=color]{width:25px;height:21px;padding:0;border:0;background:none;cursor:pointer}.ces-set input[type=color]::-webkit-color-swatch-wrapper{padding:0}.ces-set input[type=color]::-webkit-color-swatch{border:1px solid var(--ces-line);border-radius:5px}
+.ces-set input[type=text]{min-width:0;flex:1;padding:3px 7px;border:1px solid var(--ces-line);border-radius:5px;color:inherit;background:transparent}.ces-set__group--glyph:has(input:disabled){display:none}
+.ces-set__effects{min-width:0;display:grid;margin:0;padding:6px 0 0;border:0}.ces-set__effects legend{padding:0}
+.ces-set__actions{display:flex;align-items:center;gap:8px;padding:10px 12px 0}.ces-set__actions [data-ces-close]{margin-left:auto;min-width:64px}
+.ces-set button{cursor:pointer;font:inherit;color:inherit;padding:5px 10px;border-radius:6px;border:1px solid var(--ces-line);background:transparent}
+.ces-set [data-ces-appearance-reset]{justify-self:start;padding:0;border:0;font-size:12px;opacity:.82}.ces-set [data-ces-appearance-reset]:hover{text-decoration:underline}
+@media(max-width:340px){.ces-set__group--reachedTicks,.ces-set__appearance{grid-template-columns:1fr 1fr}.ces-set__actions{flex-wrap:wrap}.ces-set__actions button{padding:4px 6px}}
 .ces-set button:hover{background:rgba(127,127,127,.14)}
 body[data-ds-dark-theme] .ces-set{background:var(--dsw-alias-bg-base,#24262c);color:var(--dsw-alias-label-pri,#e8e9ec)}
 .ces-inline[data-reached-ticks='dim'] .ces-tick[data-on='1']{background:rgba(128,128,128,.30);background:color-mix(in srgb,var(--dsw-alias-label-primary,#0f1115) 26%,transparent)}
@@ -89,6 +102,7 @@ body[data-ds-dark-theme] .ces-set{background:var(--dsw-alias-bg-base,#24262c);co
 .embedded-settings{margin-top:18px}
 .embedded-settings .ces-set{position:static;width:100%;min-width:0;max-width:none;max-height:none;padding:18px;box-shadow:none;border-radius:18px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);overflow:visible}
 .embedded-settings .ces-set__title{font-size:19px;font-weight:650}
+.embedded-settings .ces-set__body{padding:0;overflow:visible}
 .settings-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px;margin:12px 0}
 .settings-controls .ces-set__appearance{padding:10px;margin:0;min-width:0}
 .embedded-settings .ces-set__group label{min-height:25px}
@@ -116,14 +130,14 @@ body[data-ds-dark-theme] .ces-set{background:var(--dsw-alias-bg-base,#24262c);co
         </div>
       </div>
       <div class="mock-composer">
-        <div class="mock-trigger" id="seat">
+        <button type="button" class="mock-trigger" id="seat" tabindex="-1">
           <span class="mock-triggerLabel">DeepSeek-V4.1-Flash</span>
           <span class="mock-triggerEffort" id="seatEffort">High</span>
-        </div>
+        </button>
       </div>
     </div>
     <div class="controls">
-      <label for="levels">档位示例</label>
+      <label for="levels">模拟切换模型</label>
       <select id="levels">
         <option value="4">四档 · Off / Low / High / Max</option>
         <option value="2">两档 · High / Max</option>
@@ -467,7 +481,68 @@ function clampAbs(value, limit) {
       return value < -limit ? -limit : value;
     }
 
+function indexOfLevel(levels, id) {
+      if (typeof id !== "string") return -1;
+      for (var i = 0; i < levels.length; i += 1) if (levels[i].id === id) return i;
+      return -1;
+    }
+
+function manualLevels(catalog, provider, defaultId, selectedId, showOff) {
+      var deepSeek = provider === "deepseek-account" || provider === "deepseek-official";
+      var hideOff = deepSeek && !showOff && defaultId !== "off" && selectedId !== "off";
+      var manual = catalog.filter(function (level) { return !isAutoLevel(level); });
+      if (!hideOff || manual.length < 2) return manual;
+      return manual.filter(function (level) { return level.id !== "off"; });
+    }
+
+function isAutoLevel(level) {
+      return level.id.trim().toLowerCase() === "auto" || level.name.trim().toLowerCase() === "auto";
+    }
+
+function carriedLevelIndex(previous, levels) {
+      var exact = indexOfLevel(levels, previous.id);
+      if (exact >= 0) return exact;
+      var name = previous.name.replace(/\s+/g, "").toLowerCase();
+      if (name) {
+        for (var i = 0; i < levels.length; i++) {
+          if (levels[i].name.replace(/\s+/g, "").toLowerCase() === name) return i;
+        }
+      }
+      // 关闭思考需要明确选择，不能仅凭相对位置把普通档映射成 Off。
+      if (isOffLevel(previous)) return -1;
+      var pct = pctFromIndex(previous.index, previous.count);
+      var nearest = indexFromPct(pct, levels.length);
+      if (!isOffLevel(levels[nearest])) return nearest;
+      var active = levels.filter(function (level) { return !isOffLevel(level); });
+      return active.length ? levels.indexOf(active[indexFromPct(pct, active.length)]) : -1;
+    }
+
+function setSeatLevels(element, labels) {
+      if (!element) return;
+      var current = element.getAttribute("data-ces-seat-levels");
+      if (current === labels) return;
+      if (labels) element.setAttribute("data-ces-seat-levels", labels);
+      else if (current !== null) element.removeAttribute("data-ces-seat-levels");
+    }
+
+function snapOnRelease(m, target, mode) {
+      m.target = target;
+      if (mode !== "quick" && mode !== "full") return;
+      m.v = m.a = 0;
+      m.snap = m.x === target ? null : {
+        from: m.x, elapsed: 0, duration: mode === "quick" ? 0.14 : 0.21,
+      };
+    }
+
 function motionStep(m, dt, p) {
+      if (m.snap) {
+        var snap = m.snap;
+        snap.elapsed += dt;
+        var remaining = Math.max(0, 1 - snap.elapsed / snap.duration);
+        m.x = m.target + (snap.from - m.target) * remaining * remaining;
+        if (remaining === 0) m.snap = null;
+        return m;
+      }
       if (p.followRate) {
         m.x += (m.target - m.x) * (1 - Math.exp(-p.followRate * dt));
         m.v = m.a = 0;
@@ -511,7 +586,7 @@ function motionStep(m, dt, p) {
     }
 
 function motionSettled(m, p) {
-      return Math.abs(m.target - m.x) < p.epsX && Math.abs(m.v) < p.epsV;
+      return !m.snap && Math.abs(m.target - m.x) < p.epsX && Math.abs(m.v) < p.epsV;
     }
 
 function decayPointerSpeed(vPtr, sinceS, staleS, tau) {
@@ -629,22 +704,29 @@ function renderKind(item, value, esc) {
       var key = item.key;
       if (item.kind === "color" || item.kind === "glyph") {
         var type = item.kind === "color" ? 'type="color"' : 'type="text" maxlength="32"';
-        return '<div class="ces-set__group"><label>' + esc(item.label) + ' <input ' + type +
+        return '<div class="ces-set__group ces-set__group--' + item.kind + '"><label>' + esc(item.label) + ' <input ' + type +
           ' data-ces-key="' + esc(key) + '" value="' + esc(value) + '"></label></div>';
       }
       if (item.kind === "radio") {
         var opts = "";
         for (var i = 0; i < item.options.length; i += 1) {
           var o = item.options[i];
+          if (o.category && (i === 0 || item.options[i - 1].category !== o.category)) {
+            opts += '<span class="ces-set__category">' + esc(o.category) + '</span>';
+          }
           opts += '<label><input type="radio" name="ces-' + esc(key) + '" data-ces-key="' + esc(key) + '" value="' + esc(o.value) + '"' +
             (value === o.value ? " checked" : "") + '> ' + esc(o.label) + '</label>';
         }
-        return '<div class="ces-set__group" role="radiogroup" aria-label="' + esc(item.group || item.label) + '">' +
+        var groupClass = "ces-set__group ces-set__group--" + esc(key);
+        return '<div class="' + groupClass + '" role="radiogroup" aria-label="' + esc(item.group || item.label) + '">' +
           (item.group ? '<div class="ces-set__row">' + esc(item.group) + '</div>' : "") + opts + '</div>';
       }
       if (item.kind === "switch") {
+        var hintId = "ces-hint-" + esc(key);
         return '<div class="ces-set__group"><label><input type="checkbox" data-ces-key="' + esc(key) + '"' +
-          (value === true ? " checked" : "") + '> ' + esc(item.label) + '</label></div>';
+          (item.hint ? ' aria-describedby="' + hintId + '"' : "") +
+          (value === true ? " checked" : "") + '> ' + esc(item.label) + '</label>' +
+          (item.hint ? '<small class="ces-set__hint" id="' + hintId + '">' + esc(item.hint) + '</small>' : "") + '</div>';
       }
       if (item.kind === "range") {
         var shown = Math.round((value || 0) * (item.scale || 1));
@@ -664,14 +746,16 @@ function buildSettingsPanel() {
       };
       var s = readSettings();
       var schema = (typeof SETTINGS_SCHEMA === "undefined") ? [] : SETTINGS_SCHEMA;
-      var body = "";
+      var motion = "";
+      var features = "";
       var appearance = "";
       var effects = "";
       for (var i = 0; i < schema.length; i += 1) {
         var control = renderKind(schema[i], s[schema[i].key], esc);
         if (schema[i].effect) effects += control;
         else if (schema[i].appearance) appearance += control;
-        else body += control;
+        else if (schema[i].key === "motion") motion = control;
+        else features += control;
       }
 
       var panel = document.createElement("div");
@@ -682,10 +766,12 @@ function buildSettingsPanel() {
       panel.style.display = "none";
       panel.innerHTML =
         '<div class="ces-set__title">滑条设置</div>' +
-        '<div class="ces-set__row" data-ces-system></div>' +
-        body + '<fieldset class="ces-set__appearance"><legend>外观</legend>' + appearance +
+        '<div class="ces-set__body">' +
+        '<fieldset class="ces-set__section"><legend>手感</legend>' + motion + '</fieldset>' +
+        '<fieldset class="ces-set__section ces-set__features"><legend>功能</legend>' + features + '</fieldset>' +
+        '<fieldset class="ces-set__section ces-set__appearance"><legend>外观</legend>' + appearance +
         '<fieldset class="ces-set__effects"><legend>粒子效果（可叠加）</legend>' + effects + '</fieldset>' +
-        '<button type="button" data-ces-appearance-reset>恢复默认外观</button></fieldset>' +
+        '<button type="button" data-ces-appearance-reset>恢复默认外观</button></fieldset></div>' +
         '<div class="ces-set__actions">' +
         '<button type="button" data-ces-trace>复制诊断</button>' +
         '<button type="button" data-ces-reset>恢复默认</button>' +
@@ -784,8 +870,6 @@ function syncSettingsPanel() {
           if (label) label.textContent = input.disabled ? "已关闭" : (shown + (item.unit || ""));
         }
       }
-      var sys = panel.querySelector("[data-ces-system]");
-      if (sys) sys.textContent = "滑条手感由上方所选动画决定";
     }
 
 function closeSettingsPanel() {
@@ -881,7 +965,7 @@ var TRACK_HEIGHT = 42;
 var KNOB_SIZE = 42;
 var KNOB_RADIUS = 21;
 var FILL_RADIUS = "border-radius:21px 0 0 21px";
-var SETTINGS_SCHEMA = [{"key":"motion","kind":"radio","group":"动画效果","label":"动画效果","default":"full","options":[{"value":"fast","label":"快速动画"},{"value":"quick","label":"简洁动画"},{"value":"full","label":"完整动画"},{"value":"smooth","label":"平滑吸附"}]},{"key":"reachedTicks","kind":"radio","group":"已到达档位的刻度点","label":"刻度点","default":"hidden","options":[{"value":"highlight","label":"亮白显示"},{"value":"dim","label":"与未到达同色"},{"value":"hidden","label":"隐藏"}]},{"key":"composerBar","kind":"switch","group":"模型按钮彩环","label":"在模型按钮外描一圈彩边","default":true},{"key":"startColor","appearance":true,"kind":"color","label":"起始色","default":"#4d93f8"},{"key":"midColor","appearance":true,"kind":"color","label":"中段色","default":"#9333ea"},{"key":"endColor","appearance":true,"kind":"color","label":"最高档颜色","default":"#4c1d95"},{"key":"particleShape","appearance":true,"kind":"radio","label":"粒子形状","group":"粒子形状","default":"dot","options":[{"value":"dot","label":"圆点"},{"value":"diamond","label":"菱形"},{"value":"spark","label":"四角星"},{"value":"glyph","label":"自定义符号"}]},{"key":"particleGlyph","appearance":true,"kind":"glyph","label":"粒子符号","default":"✦"},{"key":"effectMeteor","appearance":true,"effect":true,"kind":"switch","label":"偶发流星","default":false},{"key":"effectDepth","appearance":true,"effect":true,"kind":"switch","label":"远景小星","default":false},{"key":"effectTwinkle","appearance":true,"effect":true,"kind":"switch","label":"星光微闪","default":false},{"key":"effectBurst","appearance":true,"effect":true,"kind":"switch","label":"最高档星尘","default":false}];
+var SETTINGS_SCHEMA = [{"key":"motion","kind":"radio","label":"手感","default":"full","options":[{"value":"fast","label":"快速","category":"档位"},{"value":"smooth","label":"平滑","category":"档位"},{"value":"quick","label":"简洁","category":"连续"},{"value":"full","label":"完整","category":"连续"}]},{"key":"carryEffort","kind":"switch","label":"切换模型时沿用档位","default":true},{"key":"showOff","kind":"switch","label":"显示 Off 档位","hint":"仅在支持 Off 的 DeepSeek 账号和 API 模型上生效。选择 Off 会关闭思考，可能影响回答质量。","default":false},{"key":"reachedTicks","appearance":true,"kind":"radio","group":"已到达档位的刻度点","label":"刻度点","default":"hidden","options":[{"value":"highlight","label":"亮白显示"},{"value":"dim","label":"与未到达同色"},{"value":"hidden","label":"隐藏"}]},{"key":"composerBar","appearance":true,"kind":"switch","group":"模型按钮彩环","label":"在模型按钮外描一圈彩边","default":true},{"key":"startColor","appearance":true,"kind":"color","label":"起始色","default":"#4d93f8"},{"key":"midColor","appearance":true,"kind":"color","label":"中段色","default":"#9333ea"},{"key":"endColor","appearance":true,"kind":"color","label":"最高档颜色","default":"#4c1d95"},{"key":"particleShape","appearance":true,"kind":"radio","label":"粒子形状","group":"粒子形状","default":"dot","options":[{"value":"dot","label":"圆点"},{"value":"diamond","label":"菱形"},{"value":"spark","label":"四角星"},{"value":"glyph","label":"自定义符号"}]},{"key":"particleGlyph","appearance":true,"kind":"glyph","label":"粒子符号","default":"✦"},{"key":"effectMeteor","appearance":true,"effect":true,"kind":"switch","label":"偶发流星","default":false},{"key":"effectDepth","appearance":true,"effect":true,"kind":"switch","label":"远景小星","default":false},{"key":"effectTwinkle","appearance":true,"effect":true,"kind":"switch","label":"星光微闪","default":false},{"key":"effectBurst","appearance":true,"effect":true,"kind":"switch","label":"最高档星尘","default":false}];
 var SETTINGS_VERSION = 3;
 var SETTINGS_KEY = "dsh-codex-effort-slider.settings";
 var SETTINGS_EVENT = "dsh-codex-effort-slider:settings";
@@ -916,13 +1000,26 @@ var COLOR_TEXT_VIOLET = [139,92,246];
 /* 星尘参数表：抽出来的 starDelayFor 会读 PARTICLES，这里必须真的建出来
    （少了它预览页会 ReferenceError 整个脚本挂掉 —— 生成期有守卫盯着这件事）。 */
 var PARTICLES = [{"y":52,"phase":0.6180339887498949},{"y":84,"phase":0.2360679774997898},{"y":64,"phase":0.8541019662496847},{"y":16,"phase":0.4721359549995796},{"y":92,"phase":0.09016994374947451},{"y":44,"phase":0.7082039324993694},{"y":76,"phase":0.3262379212492643},{"y":56,"phase":0.9442719099991592},{"y":88,"phase":0.5623058987490541},{"y":40,"phase":0.18033988749894903},{"y":36,"phase":0.7983738762488439},{"y":68,"phase":0.41640786499873883},{"y":48,"phase":0.03444185374863373},{"y":80,"phase":0.6524758424985286},{"y":32,"phase":0.27050983124842354},{"y":28,"phase":0.8885438199983184},{"y":60,"phase":0.5065778087482133},{"y":12,"phase":0.12461179749810825},{"y":72,"phase":0.7426457862480031},{"y":24,"phase":0.36067977499789805},{"y":20,"phase":0.978713763747793},{"y":8,"phase":0.5967477524976879}];
-var LEVELS = {
+var CATALOGS = {
   "4": [{id:"off",name:"Off"},{id:"low",name:"Low"},{id:"high",name:"High"},{id:"max",name:"Max"}],
   "2": [{id:"high",name:"High"},{id:"max",name:"Max"}],
   "6": [{id:"off",name:"Off"},{id:"minimal",name:"Minimal"},{id:"low",name:"Low"},{id:"medium",name:"Medium"},{id:"xhigh",name:"XHigh"},{id:"max",name:"Max"}]
 };
 var current = "4";
-var index = 2;
+var LEVELS = {};
+function previewLevels(key, selectedId) {
+  return manualLevels(CATALOGS[key], "deepseek-account", "high", selectedId, readSettings().showOff);
+}
+function refreshLevels(selectedId) {
+  Object.keys(CATALOGS).forEach(function (key) {
+    var list = previewLevels(key, key === current ? selectedId : null);
+    LEVELS[key] = list;
+    if (key === current) setSeatLevels(document.getElementById("seatEffort"), list.map(function (level) { return level.name; }).join("\n"));
+    document.querySelector('#levels option[value="' + key + '"]').textContent = list.length + " 档（" + list.map(function (level) { return level.name; }).join("/") + "）";
+  });
+}
+refreshLevels(null);
+var index = indexOfLevel(LEVELS[current], "high");
 var activePointerId = null;
 
 /* ── 复刻插件的 DOM 桥：同样 4 个内联样式 + append 一个容器 ── */
@@ -1121,6 +1218,7 @@ function onMove(event) {
     var raw = (pct - lastPtrPct) / dtPtr;
     motion.vPtr = motion.vPtr * (1 - POINTER_SPEED_EMA) + clampAbs(raw, MOTION.vmax) * POINTER_SPEED_EMA;
   }
+  motion.snap = null;
   lastPtrPct = pct;
   lastPointerAt = now;
   var count = LEVELS[current].length;
@@ -1145,11 +1243,13 @@ function onMove(event) {
 }
 
 var detentIndex = -1;
+var dragStartIndex = 0;
 
 track.addEventListener("pointerdown", function (event) {
   if (event.button !== 0 || activePointerId !== null) return;
   track.setPointerCapture(event.pointerId);
   activePointerId = event.pointerId;
+  dragStartIndex = index;
   snapIndex = null;
   lastPtrPct = null;
   detentIndex = -1;
@@ -1163,17 +1263,24 @@ track.addEventListener("pointermove", function (event) {
 function end(event) {
   if (activePointerId === null || (event && event.pointerId !== activePointerId)) return;
   activePointerId = null;
+  if (syncVisibleLevels()) return;
   var count = LEVELS[current].length;
   snapIndex = index;
-  motion.target = pctFromIndex(index, count);
+  snapOnRelease(motion, pctFromIndex(index, count), motionMode());
+  if (motion.snap) lastTs = nowMs();
   motion.vPtr = 0;
   render(motion.x);
   startFrames();
 }
 track.addEventListener("pointerup", end);
-track.addEventListener("pointercancel", end);
-track.addEventListener("lostpointercapture", end);
-window.addEventListener("blur", function () { end(); });
+function cancelDrag(event) {
+  if (activePointerId === null || (event.pointerId !== undefined && event.pointerId !== activePointerId)) return;
+  activePointerId = null;
+  resetPosition(dragStartIndex);
+}
+track.addEventListener("pointercancel", cancelDrag);
+track.addEventListener("lostpointercapture", cancelDrag);
+window.addEventListener("blur", cancelDrag);
 track.addEventListener("keydown", function (event) {
   var levels = LEVELS[current];
   var next = null;
@@ -1185,6 +1292,8 @@ track.addEventListener("keydown", function (event) {
   event.preventDefault();
   burstOnEntry(parts, index, next, levels.length);
   index = next;
+  if (syncVisibleLevels()) return;
+  motion.snap = null;
   snapIndex = next;
   motion.target = pctFromIndex(next, levels.length);
   render(motion.x);
@@ -1192,14 +1301,32 @@ track.addEventListener("keydown", function (event) {
 });
 
 function setLevels(key) {
-  var previous = LEVELS[current][index].id;
+  if (current === key) return;
+  var previous = LEVELS[current][index];
+  var next = previewLevels(key, null);
+  var nextIndex = readSettings().carryEffort
+    ? carriedLevelIndex({ id: previous.id, name: previous.name, index: index, count: LEVELS[current].length }, next)
+    : Math.floor(next.length / 2);
   current = key;
-  var matching = LEVELS[key].findIndex(function (level) { return level.id === previous; });
-  index = matching >= 0 ? matching : Math.min(index, LEVELS[key].length - 1);
-  // 切档位模型时把引擎重置到当前档位（否则它会带着旧位置滑过去）
+  refreshLevels(null);
+  resetPosition(nextIndex < 0 ? Math.floor(next.length / 2) : nextIndex);
+}
+
+function syncVisibleLevels() {
+  var old = LEVELS[current];
+  var selectedId = old[index].id;
+  if (old.length === previewLevels(current, selectedId).length) return false;
+  refreshLevels(selectedId);
+  resetPosition(indexOfLevel(LEVELS[current], selectedId));
+  return true;
+}
+
+function resetPosition(nextIndex) {
+  index = nextIndex;
+  motion.snap = null;
   cancelFrame(frameHandle);
   frameHandle = null;
-  motion.x = pctFromIndex(index, LEVELS[key].length);
+  motion.x = pctFromIndex(index, LEVELS[current].length);
   motion.v = 0; motion.a = 0; motion.target = motion.x; motion.vPtr = 0;
   snapIndex = null;
   renderTicks();
@@ -1210,6 +1337,7 @@ function setLevels(key) {
 (function applyQuery() {
   var wanted = (new URLSearchParams(location.search).get("level") || "").toLowerCase();
   if (wanted === "") return;
+  refreshLevels(wanted);
   var levels = LEVELS[current];
   for (var i = 0; i < levels.length; i += 1) {
     if (levels[i].id === wanted) { index = i; return; }
@@ -1241,7 +1369,7 @@ backToSlider.addEventListener("click", function () {
 var controls = document.createElement("div");
 controls.className = "settings-controls";
 var behavior = document.createElement("div");
-panel.querySelectorAll(":scope > .ces-set__group").forEach(function (group) { behavior.appendChild(group); });
+panel.querySelectorAll(".ces-set__section:not(.ces-set__appearance)").forEach(function (group) { behavior.appendChild(group); });
 var appearance = panel.querySelector(".ces-set__appearance");
 appearance.before(controls);
 controls.append(behavior, appearance);
@@ -1261,7 +1389,10 @@ track.addEventListener("keydown", function (event) {
 
 motion.x = motion.target = pctFromIndex(index, LEVELS[current].length);
 applyAppearance();
-window.addEventListener(settingsEventName(), function () { applyAppearance(); render(motion.x); });
+window.addEventListener(settingsEventName(), function () {
+  applyAppearance();
+  if (!syncVisibleLevels()) { refreshLevels(LEVELS[current][index].id); render(motion.x); }
+});
 renderTicks();
 render(motion.x);
 </script>

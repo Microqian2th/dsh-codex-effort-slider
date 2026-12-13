@@ -340,6 +340,25 @@ section("4. 关闭菜单 → 官方那一行逐个还原");
   ok(react2.portalHosts.length === 0, "[4] portal 已清空");
 }
 
+section("模型按钮从 Low 预览 High 时按最宽手动档位占位");
+{
+  const c = await setup({ host: { effort: "low" }, menu: { effortLabel: "Low" } });
+  const seat = c.menu.seatEffortEl;
+  const widths = DEFAULT_MODEL.reasoning.efforts.map(level => level.name).join("\n");
+  eq(seat.getAttribute("data-ces-seat-levels"), widths, "按下前已为所有档位预留宽度");
+  eq(c.menu.effortValueEl.getAttribute("data-ces-seat-levels"), null, "不影响菜单内档位的布局");
+  await pressAndSettle(c, 200);
+  eq(displayedEffort(seat), "High", "Low 拖到 High 时显示完整预览");
+  eq(seat.textContent, "Low", "拖动不改写模型按钮原文字");
+  eq(seat.getAttribute("data-ces-seat-levels"), widths, "跨档时预留宽度不改变");
+  eq(c.host.selects.length, 0, "预览 High 不提交档位");
+  await releaseAndSettle(c);
+  eq(seat.textContent, "High", "松手后提交 High");
+  eq(seat.getAttribute("data-ces-seat-levels"), widths, "提交后菜单还在时保持占位");
+  c.react.unmount();
+  eq(seat.getAttribute("data-ces-seat-levels"), null, "卸载后清除占位");
+}
+
 section("5. 拖动期间**零写回**（不触发整树重渲染），档位文字本地实时，松手才提交一次");
 {
   const { menu, react, host } = await setup();
@@ -1214,13 +1233,15 @@ section("19. 两种动画模式：简洁 / 完整，且都不受系统「减少�
   const ctx = await setup();
   const I = ctx.internals;
 
-  // ① 设置只剩两项（灵敏度/力度已按要求删除）
-  eq(I.SETTINGS_SCHEMA.filter(it => !it.appearance).map(it => it.key).join(","), "motion,reachedTicks,composerBar", "[19] 动画、刻度和彩环设置兼容旧版");
-  eq(I.SETTINGS_SCHEMA.filter(it => it.appearance).map(it => it.key).join(","), "startColor,midColor,endColor,particleShape,particleGlyph,effectMeteor,effectDepth,effectTwinkle,effectBurst", "[19] 可单独重置的外观项");
+  eq(I.SETTINGS_SCHEMA.filter(it => !it.appearance).map(it => it.key).join(","), "motion,carryEffort,showOff", "[19] 手感与功能独立于外观");
+  eq(I.normalizeSettings({ v: 3, motion: "quick" }).showOff, false, "[19] 旧设置默认跟随官方隐藏 Off");
+  eq(I.readSettings().carryEffort, true, "[35] 切换模型默认沿用档位");
+  eq(I.SETTINGS_SCHEMA.filter(it => it.appearance).map(it => it.key).join(","), "reachedTicks,composerBar,startColor,midColor,endColor,particleShape,particleGlyph,effectMeteor,effectDepth,effectTwinkle,effectBurst", "[19] 可单独重置的外观项");
   eq(I.readSettings().motion, "full", "[19] 动画默认 = 完整动画");
   ok(I.SETTINGS_SCHEMA.every((it) => it.default !== undefined), "[19] 每项都显式声明 default");
-  eq(I.SETTINGS_SCHEMA[0].options.map((o) => o.label).join("/"), "快速动画/简洁动画/完整动画/平滑吸附", "[19] 四种手感");
-  eq(I.SETTINGS_SCHEMA[0].group, "动画效果", "[19] 分组标题 = 动画效果（灰色那一行）");
+  eq(I.SETTINGS_SCHEMA[0].options.map((o) => o.label).join("/"), "快速/平滑/简洁/完整", "[19] 四种手感");
+  eq(I.SETTINGS_SCHEMA[0].options.map(o => o.category).join("/"), "档位/档位/连续/连续", "[19] 四种手感分为两类");
+  eq(I.SETTINGS_SCHEMA[0].label, "手感", "[19] 手感分组标题");
 
   // ② 两种模式的参数组
   ok(I.motionParamsForMode() === I.MOTION, "[19] 完整动画 → MOTION（他的方案）");
@@ -1258,6 +1279,7 @@ section("19. 两种动画模式：简洁 / 完整，且都不受系统「减少�
   eq(I.readSettings().reachedTicks, "hidden", "[19] 刻度点默认 = 隐藏");
   I.writeSettings({ reachedTicks: "highlight" });
   eq(I.readSettings().reachedTicks, "highlight", "[19] 可切到亮白显示");
+  ok(/\.ces-set\{[^}]*accent-color:#7aaaff\b/i.test(I.CSS), "[19] 右键菜单选项使用 RGB(122, 170, 255)");
   ok(/data-reached-ticks='hidden'/.test(I.CSS), "[19] CSS 含隐藏规则");
   ok(/data-reached-ticks='dim'/.test(I.CSS), "[19] CSS 含同色规则");
   I.writeSettings({ reachedTicks: "hidden" });
@@ -1582,6 +1604,49 @@ section("22. 松手手感：两种模式都是动过去而不是瞬跳");
   }
 }
 
+section("按下直接响应，连续模式从屏幕当前位置回档");
+for (const mode of ["fast", "smooth", "quick", "full"]) {
+  const c = await setup();
+  c.internals.writeSettings({ motion: mode });
+  await settle();
+  const position = () => parseFloat(c.react.find("knob-motion").style.transform.slice(11)) / 100;
+  const pointer = track(c.react);
+  const continuous = mode === "quick" || mode === "full";
+  const start = position();
+  pointer.fire("onPointerDown", { clientX: 14 + 272 * .42, pointerId: 1 });
+  eq(displayedEffort(c.menu.effortValueEl), "Low", mode + " 按下即显示目标档位");
+  await runFrames(c, 2);
+  ok(position() < start, mode + " 前两帧已响应按下");
+  await runFrames(c, 90);
+  near(position(), continuous ? .42 : 1 / 3, mode + " 按住时目标位置", 0.001);
+  eq(c.host.selects.length, 0, mode + " 拖动期间只预览");
+  pointer.fire("onPointerUp", { pointerId: 1 });
+  await settle();
+  eq(c.host.selects[0]?.reasoningEffort, "low", mode + " 松手提交显示档位");
+  if (continuous) {
+    near(position(), .42, mode + " 提交确认不瞬移", .001);
+    await runFrames(c, 4, 16);
+    ok(position() > 1 / 3 + .005 && position() < .42, mode + " 64 毫秒后仍可见回档过渡");
+  }
+  await runFrames(c, 90);
+  near(position(), 1 / 3, mode + " 精确回到档位", .0001);
+  eq(c.host.selects.length, 1, mode + " 动画期间不会重复写入");
+  if (continuous) {
+    await pressAndSettle(c, 14 + 272 * .42);
+    track(c.react).fire("onPointerUp", { pointerId: 1 });
+    await runFrames(c, 2);
+    const interrupted = position();
+    track(c.react).fire("onPointerDown", { clientX: 280, pointerId: 1 });
+    near(position(), interrupted, mode + " 再次按下不跳到旧档位", .001);
+    await runFrames(c, 2);
+    ok(position() > interrupted, mode + " 新输入立即打断回档并反向移动");
+    await releaseAndSettle(c);
+    near(position(), 1, mode + " 中断回档后到达新目标", .0001);
+    eq(c.host.selects.length, 2, mode + " 同档松手去重，换档只追加一次");
+  }
+  c.react.unmount();
+}
+
 section("48. 目录就绪：插件必须声明 remote / remote.session（参考实现事故 #2）");
 {
   const { readFileSync } = await import("node:fs");
@@ -1830,6 +1895,7 @@ for (const mode of ["full", "quick", "fast", "smooth"]) {
   await settle();
   eq(c.menu.effortValueEl.getAttribute("data-ces-preview"), null, "[53] 关闭菜单清除被移除节点的覆盖文字");
   eq(c.menu.seatEffortEl.getAttribute("data-ces-preview"), null, "[53] 关闭菜单清除模型按钮的覆盖文字");
+  eq(c.menu.seatEffortEl.getAttribute("data-ces-seat-levels"), null, "[53] 关闭菜单恢复模型按钮自然宽度");
   eq(c.menu.seatEffortEl.textContent, "High", "[53] 关闭菜单后显示原来的档位");
   eq(c.host.selects.length, 0, "[53] 关闭菜单取消预览");
   c.react.unmount();
@@ -1850,6 +1916,159 @@ section("54. 换模型时取消旧操作");
   eq(c.react.find("track").getAttribute("aria-valuetext"), "Low", "[54] 新模型展示自己的真实档位");
   ok(c.react.find("error") === null, "[54] 旧请求失败不覆盖新模型的界面");
   c.react.unmount();
+}
+
+section("35. 在同一会话切换模型时沿用已生效的手动档位");
+{
+  const other = (id, efforts, defaultEffort = "low") => ({
+    id, name: id, reasoning: { efforts, defaultEffort },
+  });
+  const manual = DEFAULT_MODEL.reasoning.efforts.slice(1);
+  const target = other("glm", manual);
+  const switched = snapshotFor(target, "low");
+  switched.current.provider = switched.groups[0].id = "pi-ai";
+  const c = await setup();
+  eq(c.host.selects.length, 0, "[35] 首次打开不主动写入");
+  await pressAndSettle(c, 299);
+  c.host.store.set({ ...switched, pending: switched.current, status: "selecting" });
+  await settle();
+  eq(c.host.selects.length, 0, "[35] 等待官方切换完成");
+  eq(c.menu.effortValueEl.textContent, "High", "[35] 切换时展示原来的已生效档位，忽略拖动草稿");
+  c.host.store.set(switched);
+  await settle();
+  eq(JSON.stringify(c.host.selects), JSON.stringify([{ provider: "pi-ai", model: "glm", reasoningEffort: "high" }]), "[35] 官方显式重置为默认档时按 ID 沿用一次");
+  c.host.store.set({ ...c.host.store.getSnapshot() });
+  await settle();
+  eq(c.host.selects.length, 1, "[35] 目录重发不重复提交");
+  c.host.store.set(snapshotFor(other("named", [{ id: "h", name: " H iGH " }, ...manual.slice(0, 1), manual[2]])));
+  await settle();
+  eq(c.host.selects.at(-1)?.reasoningEffort, "h", "[35] 名称匹配忽略空格与大小写，优先于比例");
+  c.host.store.set(snapshotFor(other("renamed", [{ id: "min", name: "Min" }, manual[0], manual[2]])));
+  await settle();
+  eq(c.host.selects.at(-1)?.reasoningEffort, "min", "[35] 名称不同按原位置匹配");
+  const before = c.host.selects.length;
+  c.internals.writeSettings({ carryEffort: false });
+  await settle();
+  c.host.store.set(snapshotFor(target));
+  await settle();
+  eq(c.host.selects.length, before, "[35] 禁用后使用模型默认档");
+  c.internals.writeSettings({ carryEffort: true });
+  await settle();
+  eq(c.host.selects.length, before, "[35] 打开设置不会补写旧选择");
+  c.react.unmount();
+
+  const a = await setup();
+  const auto = { id: "adaptive", name: "Auto" };
+  const ratio = other("ratio", [auto, manual[0], { id: "mid", name: "Medium" }, manual[2]]);
+  a.host.store.set({ ...snapshotFor(ratio), status: "loading", groups: [] });
+  await settle();
+  eq(a.host.selects.length, 0, "[35] 新模型目录尚未就绪时等待");
+  a.host.store.set(snapshotFor(ratio));
+  await settle();
+  eq(a.host.selects[0]?.reasoningEffort, "mid", "[35] 4 档的第 3 档映射到 3 档的中档，排除 Auto");
+  a.host.store.set(snapshotFor(other("automatic", [auto, ...manual], auto.id)));
+  await settle();
+  a.host.store.set(snapshotFor(target));
+  await settle();
+  eq(a.host.selects.length, 1, "[35] 进入和离开 Auto 都不代选");
+  a.react.root.props.sessionId = "another-session";
+  a.host.store.set(snapshotFor(DEFAULT_MODEL));
+  await settle();
+  eq(a.host.selects.length, 1, "[35] 会话变化时从新会话读取档位");
+  a.react.unmount();
+
+  const b = await setup({ host: { select: () => ({ ok: false, error: "拒绝写入" }) } });
+  b.host.store.set(snapshotFor(target));
+  await settle();
+  eq(b.host.selects.length, 1, "[35] 写回失败不会循环重试");
+  eq(b.menu.effortValueEl.textContent, "Low", "[35] 失败时回到宿主真实档位");
+  b.react.unmount();
+
+  const d = await setup({ host: { effort: "max" }, menu: { open: false } });
+  const otherProvider = snapshotFor(other(DEFAULT_MODEL.id, manual), "low");
+  otherProvider.current.provider = otherProvider.groups[0].id = "another-provider";
+  d.host.store.set(otherProvider);
+  await settle();
+  eq(d.host.selects[0]?.reasoningEffort, "max", "[35] 菜单收起且只更换服务商时也能沿用 Max");
+  d.host.store.set(snapshotFor(target, "high"));
+  await settle();
+  eq(d.host.selects.length, 1, "[35] 尊重新模型的非默认选择");
+  d.host.store.set(snapshotFor(DEFAULT_MODEL));
+  await settle();
+  eq(d.host.selects.length, 1, "[35] 新模型默认档已经匹配时零写入");
+  d.host.store.set(snapshotFor({ id: "plain", name: "Plain" }));
+  await settle();
+  d.host.store.set(snapshotFor(target));
+  await settle();
+  eq(d.host.selects.length, 1, "[35] 不越过没有推理档位的模型");
+  d.react.unmount();
+
+  const locked = await setup({ props: { locked: true } });
+  locked.host.store.set(snapshotFor(target));
+  await settle();
+  eq(locked.host.selects.length, 0, "[35] 锁定时不代为写入");
+  locked.react.unmount();
+}
+
+section("Off 显示策略、已选档位与切换模型");
+{
+  function official(model = DEFAULT_MODEL, effort, provider = "deepseek-account") {
+    const snap = snapshotFor(model, effort);
+    snap.current.provider = snap.groups[0].id = provider;
+    return snap;
+  }
+  for (const provider of ["deepseek-account", "deepseek-official"]) {
+    const c = await setup();
+    c.host.store.set(official(DEFAULT_MODEL, "high", provider));
+    await settle();
+    eq(c.react.findAll("tick").length, 3, provider + " 默认隐藏 Off");
+    eq(c.menu.seatEffortEl.getAttribute("data-ces-seat-levels"), "Low\nHigh\nMax", "隐藏的 Off 不占宽度");
+    eq(track(c.react).getAttribute("aria-valuenow"), "1", "High 在三档正中");
+    c.internals.writeSettings({ showOff: true });
+    await settle();
+    eq(c.react.findAll("tick").length, 4, "开启后显示目录提供的 Off");
+    eq(c.menu.seatEffortEl.getAttribute("data-ces-seat-levels"), "Off\nLow\nHigh\nMax", "可用档位改变后更新占位");
+    eq(track(c.react).getAttribute("aria-valuenow"), "2", "开启后 High 对齐新刻度");
+    eq(c.host.selects.length, 0, "开关本身不写入档位");
+    await pressAndSettle(c, 0);
+    await releaseAndSettle(c);
+    eq(c.host.selects.at(-1)?.reasoningEffort, "off", "可选中 Off");
+    c.internals.writeSettings({ showOff: false });
+    await settle();
+    eq(c.menu.effortValueEl.textContent, "Off", "关闭显示时保留已生效的 Off");
+    eq(c.host.selects.length, 1, "隐藏 Off 不代用户改档");
+    track(c.react).fire("onKeyDown", { key: "ArrowRight" });
+    await runFrames(c);
+    await settle();
+    eq(c.react.findAll("tick").length, 3, "改到 Low 后自动隐藏 Off");
+    eq(c.menu.effortValueEl.textContent, "Low", "刻度变化后仍正确显示 Low");
+    track(c.react).fire("onKeyDown", { key: "Home" });
+    await settle();
+    eq(c.host.selects.length, 2, "隐藏后 Home 不会选到 Off");
+    c.react.unmount();
+  }
+  const d = await setup();
+  d.host.store.set(official({ ...DEFAULT_MODEL, reasoning: { ...DEFAULT_MODEL.reasoning, defaultEffort: "off" } }, "high"));
+  await settle();
+  eq(d.react.findAll("tick").length, 4, "模型默认 Off 时遵循官方例外");
+  d.internals.writeSettings({ showOff: true });
+  const pair = { ...DEFAULT_MODEL, id: "pair", reasoning: { defaultEffort: "high", efforts: DEFAULT_MODEL.reasoning.efforts.slice(2) } };
+  d.host.store.set(official(pair));
+  await settle();
+  eq(d.react.findAll("tick").length, 2, "不为未提供 Off 的模型添加档位");
+  d.host.store.set(official({ ...DEFAULT_MODEL, id: "many", reasoning: {
+    defaultEffort: "max", efforts: DEFAULT_MODEL.reasoning.efforts.filter(x => x.id !== "high"),
+  } }));
+  await settle();
+  eq(d.host.selects.at(-1)?.reasoningEffort, "low", "按比例沿用时不能把 High 映射到 Off");
+  d.host.store.set(official(DEFAULT_MODEL, "off"));
+  await settle();
+  const beforeLeavingOff = d.host.selects.length;
+  d.host.store.set(official({ ...pair, reasoning: { ...pair.reasoning, defaultEffort: "max" } }));
+  await settle();
+  eq(d.host.selects.length, beforeLeavingOff, "从 Off 切到不支持它的模型时不代选最低档");
+  eq(d.menu.effortValueEl.textContent, "Max", "新模型保留默认 Max");
+  d.react.unmount();
 }
 
 section("Auto 由官方菜单选择，滑条只控制装饰");

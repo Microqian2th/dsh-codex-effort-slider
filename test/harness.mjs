@@ -23,6 +23,7 @@ import { readFileSync } from "node:fs";
  */
 function matches(node, selector) {
   if (typeof selector !== "string" || selector.length === 0) return false;
+  if (selector.startsWith(".")) return (node.className || "").split(/\s+/).includes(selector.slice(1));
   const parsed = /^([a-zA-Z0-9-]*)((?:\s*\[[a-zA-Z0-9-]+="[^"]*"\])*)$/.exec(selector.trim());
   if (!parsed) return false;
   const [, tag, attrPart] = parsed;
@@ -120,6 +121,11 @@ class FakeNode {
     const set = this.listeners.get(type);
     if (!set) return;
     for (const listener of [...set]) listener(Object.assign({ type, target: this, preventDefault() {} }, event));
+  }
+
+  closest(selector) {
+    for (let el = this; el; el = el.parentNode) if (matches(el, selector)) return el;
+    return null;
   }
 
   contains(node) {

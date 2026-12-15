@@ -149,6 +149,168 @@ function cssValue(node, prop) {
 
 /* ══════════════════════════════════════════════════════════════════════ */
 
+section("2.0.6 · 旧版样式与菜单升级、滚轮分区");
+{
+  const doc = createDocument();
+  const style = doc.createElement("style");
+  style.setAttribute("data-plugin-css", "dsh-codex-effort-slider");
+  style.textContent = ".ces-fill{position:absolute;top:0;bottom:0;left:0}";
+  doc.head.appendChild(style);
+  const panel = doc.createElement("div");
+  panel.className = "ces-set";
+  doc.body.appendChild(panel);
+  doc.__cesSettingsUiInstalled = true;
+  const I = loadBundle(BUNDLE, doc).plugin.__internals;
+  eq(I.installStyles(), style, "原地更新旧 style");
+  ok(style.textContent === I.CSS && style.textContent.includes(".ces-knob-motion"), "升级后使用完整样式");
+  const version = JSON.parse(readFileSync(new URL("../package.json", import.meta.url))).version;
+  eq(style.getAttribute("data-ces-version"), version, "注入版本与清单相符");
+  ok(!doc.body.contains(panel), "移除旧设置面板");
+  ok(I.dumpTrace().includes("CSS " + version), "无拖动记录也有样式版本");
+  style.textContent = "";
+  I.installStyles();
+  ok(style.textContent === I.CSS, "同版本内容损坏也会修复");
+}
+function wheel(node, deltaY, extra = {}) {
+  let consumed = false;
+  node.dispatch("wheel", { currentTarget: node, deltaMode: 0, deltaY, deltaX: 0,
+    preventDefault() { consumed = true; }, stopPropagation() {}, ...extra });
+  return consumed;
+}
+async function enableWheel(c, prefs = {wheelTrack:true}) {
+  c.internals.writeSettings(prefs);
+  await settle();
+}
+{
+  const c = await setup({host:{effort:"off"}, menu:{effortLabel:"Off"}});
+  const t = () => track(c.react);
+  ok(!wheel(t(), -100), "滑条滚轮默认关闭");
+  let oldOpened = false;
+  c.document.addEventListener("contextmenu", e => { if (e.target.closest(".ces-inline")) oldOpened = true; });
+  c.document.dispatch("contextmenu", {target:t(), stopPropagation() {}});
+  const panel = c.document.querySelector(".ces-set");
+  ok(!oldOpened && panel?.innerHTML.includes("更多档位切换方式"), "新版右键不再命中旧版监听器");
+  ok(c.internals.dumpTrace().includes("knob-motion"), "诊断包含位移层几何");
+  await enableWheel(c);
+  ok(!wheel(c.menu.seat, -100), "菜单展开时模型按钮不截滚轮");
+  ok(!wheel(t(), -100, {ctrlKey:true}) && !wheel(t(), 2, {deltaX:60}), "保留缩放与横向滚动");
+  for (const name of ["Low", "High", "Max"]) {
+    ok(wheel(t(), -100), "逐格消费滚轮 " + name);
+    eq(displayedEffort(c.menu.effortValueEl), name, "逐格预览 " + name);
+  }
+  ok(wheel(t(), -100), "端点不滚动消息");
+  eq(c.host.selects.length, 0, "滚轮连滚先预览");
+  await wait(160);
+  eq(c.host.selects.map(o => o.reasoningEffort).join(","), "max", "三格合并提交一次");
+  await runFrames(c);
+  c.advanceClock(240);
+  for (const dy of [2,4.5,12,100,32,8,1]) { wheel(t(), dy); c.advanceClock(12); }
+  eq(displayedEffort(c.menu.effortValueEl), "High", "触控板含惯性尾段只走一格");
+  await wait(160);
+  eq(c.host.selects.at(-1)?.reasoningEffort, "high", "向下滚降低一档");
+  c.react.unmount();
+}
+{
+  const c = await setup({menu:{open:false}});
+  await enableWheel(c);
+  ok(!track(c.react) && !wheel(c.menu.seat, 100), "收起后按钮不接管滚轮");
+  eq(c.host.selects.length, 0, "收起状态不换档");
+  c.react.unmount();
+}
+{
+  const c = await setup();
+  await enableWheel(c);
+  const node = track(c.react);
+  ok(wheel(node, 3, {deltaMode:1}), "支持按行滚动");
+  eq(displayedEffort(c.menu.effortValueEl), "Low", "向下滚一行降低一档");
+  wheel(node, -3, {deltaMode:1});
+  await wait(160);
+  eq(c.host.selects.length, 0, "反向滚回原档不提交");
+  wheel(node, -100);
+  c.react.unmount();
+  ok(!wheel(node, 100), "卸载移除监听");
+  await wait(160);
+  eq(c.host.selects.length, 0, "卸载取消待提交滚轮");
+}
+{
+  const c = await setup();
+  await enableWheel(c);
+  const node = track(c.react);
+  c.menu.close();
+  ok(!wheel(node, -100), "菜单脱离文档后立即停止接管滚轮");
+  c.bundle.flushObservers();
+  await runFrames(c);
+  ok(!wheel(c.menu.seat, -100), "关闭后悬停模型按钮不能换档");
+  c.react.unmount();
+}
+{
+  const model = structuredClone(DEFAULT_MODEL);
+  model.reasoning.efforts.unshift({id:"auto", name:"Auto"});
+  const c = await setup({host:{model,effort:"auto"},menu:{effortLabel:"Auto"}});
+  await enableWheel(c);
+  ok(!wheel(track(c.react),-100), "Auto 不接管滚轮");
+  c.react.unmount();
+}
+
+{
+  const c = await setup({reducedMotion:true});
+  await enableWheel(c);
+  const t = track(c.react);
+  wheel(t, -100);
+  eq(c.menu.seat.children[1].textContent, "High", "滚轮连滚不改宿主按钮文字节点");
+  eq(displayedEffort(c.menu.seat.children[1]), "Max", "滚轮使用覆盖文字预览");
+  t.fire("onPointerDown", {clientX:0, pointerId:1});
+  ok(!wheel(t, 100), "拖动期间滚轮不抢占");
+  await wait(160);
+  eq(c.host.selects.length, 0, "按下拖动取代尚未发出的滚轮目标");
+  t.fire("onPointerUp", {pointerId:1});
+  await settle();
+  eq(c.host.selects.at(-1)?.reasoningEffort, "off", "拖动仍以松手时预览档位为准");
+  c.react.unmount();
+}
+{
+  const c = await setup();
+  await enableWheel(c);
+  wheel(track(c.react), -100);
+  await enableWheel(c, {wheelTrack:false});
+  ok(!wheel(track(c.react), 100), "关闭设置后立即放行滚轮");
+  eq(displayedEffort(c.menu.effortValueEl), "High", "关闭设置撤销待提交的预览");
+  await wait(160);
+  eq(c.host.selects.length, 0, "关闭设置取消待提交的写回");
+  c.react.unmount();
+}
+{
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const c = await setup({host:{select:async (selection, store) => {
+    await gate;
+    const state = store.getSnapshot();
+    store.set({...state, current:{...state.current, reasoningEffort:selection.reasoningEffort}});
+    return {ok:true};
+  }}});
+  await enableWheel(c);
+  wheel(track(c.react), -100);
+  await wait(160);
+  wheel(track(c.react), 100);
+  wheel(track(c.react), 100);
+  await wait(160);
+  eq(c.host.selects.length, 1, "在途滚轮请求不并发");
+  release();
+  await settle(20);
+  eq(c.host.selects.map(v => v.reasoningEffort).join(","), "max,low", "在途结束后只提交最新滚轮意图");
+  c.react.unmount();
+}
+{
+  const c = await setup();
+  await enableWheel(c);
+  wheel(track(c.react), -100);
+  c.host.store.set(snapshotFor({...DEFAULT_MODEL, id:"another-model"}, "high"));
+  await settle();
+  await wait(160);
+  eq(c.host.selects.length, 0, "滚轮请求不跨模型提交");
+  c.react.unmount();
+}
+
 section("1. 接线与产物");
 {
   const { registration, plugin, entry, document, host, internals } = await setup();
@@ -1233,7 +1395,7 @@ section("19. 两种动画模式：简洁 / 完整，且都不受系统「减少�
   const ctx = await setup();
   const I = ctx.internals;
 
-  eq(I.SETTINGS_SCHEMA.filter(it => !it.appearance).map(it => it.key).join(","), "motion,carryEffort,showOff", "[19] 手感与功能独立于外观");
+  eq(I.SETTINGS_SCHEMA.filter(it => !it.appearance).map(it => it.key).join(","), "motion,carryEffort,showOff,wheelTrack", "[19] 手感与功能独立于外观");
   eq(I.normalizeSettings({ v: 3, motion: "quick" }).showOff, false, "[19] 旧设置默认跟随官方隐藏 Off");
   eq(I.readSettings().carryEffort, true, "[35] 切换模型默认沿用档位");
   eq(I.SETTINGS_SCHEMA.filter(it => it.appearance).map(it => it.key).join(","), "reachedTicks,composerBar,startColor,midColor,endColor,particleShape,particleGlyph,effectMeteor,effectDepth,effectTwinkle,effectBurst", "[19] 可单独重置的外观项");

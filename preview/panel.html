@@ -32,18 +32,19 @@ h1{margin:0;font-size:clamp(23px,5vw,32px);letter-spacing:-.04em;line-height:1.2
 .controls select,.page-head button,.back-to-slider{font:inherit;font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-3);color:inherit;cursor:pointer}
 .page-head button:hover,.back-to-slider:hover{background:var(--dsw-alias-interactive-bg-hover)}
 /* ── 以下是**从 lib/client.js 抽取的真 CSS** ── */
-.ces-inline{--ces-accent:var(--dsw-alias-state-business-primary,var(--dsw-static-blue-450,#4d93f8));box-sizing:border-box;flex-basis:100%;width:100%;min-width:0}
+</style>
+<style data-plugin-css="dsh-codex-effort-slider" data-ces-version="2.0.6">.ces-slider-root{--ces-accent:var(--dsw-alias-state-business-primary,var(--dsw-static-blue-450,#4d93f8));box-sizing:border-box;flex-basis:100%;width:100%;min-width:0}
 .ces-track{position:relative;box-sizing:border-box;height:42px;margin-top:2px;border-radius:999px;background:var(--dsw-alias-border-l1,rgba(15,17,21,.08));cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
 .ces-track:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--ces-accent));outline-offset:2px}
-.ces-visuals{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--ces-fill-edge)) 0 0);pointer-events:none}
+.ces-visuals{position:absolute;inset:0;height:100%;clip-path:inset(0 calc(100% - var(--ces-fill-edge)) 0 0);pointer-events:none}
 .ces-fill{position:absolute;inset:0;border-radius:21px 0 0 21px;background-size:var(--ces-fill-edge) 100%;background-repeat:no-repeat}
 .ces-tick{position:absolute;top:50%;width:3px;height:3px;margin:-1.5px 0 0 -1.5px;border-radius:50%;background:rgba(128,128,128,.30);background:color-mix(in srgb,var(--dsw-alias-label-primary,#0f1115) 26%,transparent);pointer-events:none}
 .ces-tick[data-on='1']{background:rgba(255,255,255,.5)}
-.ces-knob-motion{position:absolute;inset:0 21px;pointer-events:none}
+.ces-knob-motion{position:absolute;height:100%;inset:0 21px;pointer-events:none}
 .ces-knob{position:absolute;top:50%;left:0;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.34),0 0 0 .5px rgba(0,0,0,.06);pointer-events:none}
 .ces-error{margin-top:6px;font-size:11px;line-height:16px;color:var(--dsw-alias-state-error-primary,#e5484d)}
-.ces-inline[data-energy='1'] .ces-track{box-shadow:0 0 calc(var(--ces-energy,0) * 16px) rgba(var(--ces-glow,168,85,247),.5)}
-.ces-inline[data-energy='0'] .ces-star,.ces-inline[data-energy='0'] .ces-energy__sweep{animation-play-state:paused}
+.ces-slider-root[data-energy='1'] .ces-track{box-shadow:0 0 calc(var(--ces-energy,0) * 16px) rgba(var(--ces-glow,168,85,247),.5)}
+.ces-slider-root[data-energy='0'] .ces-star,.ces-slider-root[data-energy='0'] .ces-energy__sweep{animation-play-state:paused}
 .ces-energy{position:absolute;inset:0;border-radius:21px 0 0 21px;overflow:hidden;opacity:var(--ces-energy,0);transition:opacity .2s ease;background-image:linear-gradient(90deg,#3b1178 0%,#6d28d9 30%,#9333ea 62%,#c084fc 100%);background-size:var(--ces-fill-edge) 100%;background-repeat:no-repeat}
 .ces-stars{position:absolute;inset:0;border-radius:21px 0 0 21px;overflow:hidden;transition:opacity .2s ease}
 .ces-star{position:absolute;left:0;right:0;height:3px;margin-top:-1.5px;pointer-events:none;animation-name:ces-star-sweep;animation-timing-function:linear;animation-iteration-count:infinite}
@@ -54,9 +55,9 @@ h1{margin:0;font-size:clamp(23px,5vw,32px);letter-spacing:-.04em;line-height:1.2
 .ces-burst-plane{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none}.ces-burst{position:absolute;left:var(--ces-live-knob);margin-left:-21px;top:50%}
 .ces-burst i{position:absolute;width:6px;height:6px;margin:-3px;background:radial-gradient(circle,#fffef4 20%,#ffdf99 55%,#ffb961 100%);clip-path:polygon(50% 0,61% 37%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 37%);opacity:0}.ces-burst i:nth-child(3){width:8px;height:8px;margin:-4px}
 .ces-meteor::before{content:'';position:absolute;left:100%;width:4px;height:4px;margin:-.5px 0 0 -1px;border-radius:50%;background:#fff8e9;box-shadow:0 0 4px #ffefda}
-.ces-inline[data-twinkle='1'] .ces-glint>.ces-star__dot{animation:ces-glint var(--ces-glint-period,2.5s) ease-in-out var(--ces-glint-delay,0s) infinite}@keyframes ces-glint{0%,68%,100%{scale:1;filter:brightness(.9)}84%{scale:1.45;filter:brightness(1.35) drop-shadow(0 0 2px #fff)}}
-.ces-inline[data-energy='0'] .ces-far-star,.ces-inline[data-energy='0'] .ces-glint>.ces-star__dot{animation-play-state:paused}.ces-inline[data-energy='0'] .ces-effects{visibility:hidden}
-.ces-inline[data-twinkle='1'] .ces-glint>.ces-star__dot::after{content:'';position:absolute;left:50%;top:50%;width:7px;height:7px;transform:translate(-50%,-50%);background:#fff8ff;clip-path:polygon(50% 0,57% 42%,100% 50%,57% 58%,50% 100%,43% 58%,0 50%,43% 42%);animation:ces-glint-rays var(--ces-glint-period) ease-in-out var(--ces-glint-delay) infinite}@keyframes ces-glint-rays{0%,68%,100%{opacity:0}84%{opacity:.7}}.ces-inline[data-energy='0'] .ces-glint>.ces-star__dot::after{animation-play-state:paused}
+.ces-slider-root[data-twinkle='1'] .ces-glint>.ces-star__dot{animation:ces-glint var(--ces-glint-period,2.5s) ease-in-out var(--ces-glint-delay,0s) infinite}@keyframes ces-glint{0%,68%,100%{scale:1;filter:brightness(.9)}84%{scale:1.45;filter:brightness(1.35) drop-shadow(0 0 2px #fff)}}
+.ces-slider-root[data-energy='0'] .ces-far-star,.ces-slider-root[data-energy='0'] .ces-glint>.ces-star__dot{animation-play-state:paused}.ces-slider-root[data-energy='0'] .ces-effects{visibility:hidden}
+.ces-slider-root[data-twinkle='1'] .ces-glint>.ces-star__dot::after{content:'';position:absolute;left:50%;top:50%;width:7px;height:7px;transform:translate(-50%,-50%);background:#fff8ff;clip-path:polygon(50% 0,57% 42%,100% 50%,57% 58%,50% 100%,43% 58%,0 50%,43% 42%);animation:ces-glint-rays var(--ces-glint-period) ease-in-out var(--ces-glint-delay) infinite}@keyframes ces-glint-rays{0%,68%,100%{opacity:0}84%{opacity:.7}}.ces-slider-root[data-energy='0'] .ces-glint>.ces-star__dot::after{animation-play-state:paused}
 @keyframes ces-star-sweep{0%{transform:translate3d(0,0,0);opacity:0}6%{opacity:1}94%{opacity:1}100%{transform:translate3d(-100%,0,0);opacity:0}}
 .ces-energy__sweep{position:absolute;inset:0;background:linear-gradient(100deg,transparent 18%,rgba(255,255,255,.30) 50%,transparent 82%);transform:translateX(100%);animation:ces-sweep 2.4s linear infinite}
 button > [data-ces-seat-levels]{flex-shrink:0;max-width:10em;text-align:right}
@@ -65,10 +66,10 @@ button > [data-ces-seat-levels]{flex-shrink:0;max-width:10em;text-align:right}
 [data-ces-preview]::after{content:attr(data-ces-preview);content:attr(data-ces-preview) / '';position:absolute;inset-block-start:0;inset-inline-end:0;white-space:nowrap;pointer-events:none;-webkit-text-fill-color:currentColor}
 @keyframes ces-sweep{0%{transform:translateX(100%)}100%{transform:translateX(-100%)}}
 body[data-ds-dark-theme] .ces-star__dot{background:#f5f3ff;box-shadow:0 0 5px rgba(216,180,254,.95)}
-.ces-inline[data-shape='diamond'] .ces-star__dot{border-radius:0;transform:scale(var(--ces-b,1)) rotate(45deg)}
-.ces-inline[data-shape='spark'] .ces-star__dot{width:6px;height:6px;margin:-1.5px 0 0 -3px;border-radius:0;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
-.ces-inline[data-shape='glyph'] .ces-star__dot{width:auto;height:auto;margin:0;top:50%;background:none;box-shadow:none;color:white;font:8px/1 system-ui;white-space:pre;transform:translate(-50%,-50%) scale(var(--ces-b,1))}
-.ces-inline[data-shape='glyph'] .ces-star__dot::before{content:attr(data-symbol)}
+.ces-slider-root[data-shape='diamond'] .ces-star__dot{border-radius:0;transform:scale(var(--ces-b,1)) rotate(45deg)}
+.ces-slider-root[data-shape='spark'] .ces-star__dot{width:6px;height:6px;margin:-1.5px 0 0 -3px;border-radius:0;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
+.ces-slider-root[data-shape='glyph'] .ces-star__dot{width:auto;height:auto;margin:0;top:50%;background:none;box-shadow:none;color:white;font:8px/1 system-ui;white-space:pre;transform:translate(-50%,-50%) scale(var(--ces-b,1))}
+.ces-slider-root[data-shape='glyph'] .ces-star__dot::before{content:attr(data-symbol)}
 .ces-hint{position:fixed;z-index:2147482999;pointer-events:none;max-width:calc(100vw - 16px);box-sizing:border-box;padding:5px 9px;border-radius:7px;background:var(--dsw-alias-bg-base,Canvas);color:var(--dsw-alias-label-pri,CanvasText);border:1px solid rgba(127,127,127,.28);box-shadow:0 2px 8px rgba(0,0,0,.2);font:12px/1.4 system-ui}
 @media (prefers-reduced-motion: reduce){.ces-energy{transition:none}.ces-energy__sweep{display:none}}
 .ces-set{--ces-line:rgba(128,128,138,.32);position:fixed;z-index:2147483000;width:min(342px,calc(100vw - 16px));max-height:calc(100vh - 16px);flex-direction:column;padding:12px 0;border-radius:12px;box-sizing:border-box;background:var(--dsw-alias-bg-base,#fff);color:var(--dsw-alias-label-pri,#1b1c20);border:1px solid var(--ces-line);box-shadow:0 12px 32px rgba(0,0,0,.24);font:13px/1.45 system-ui,-apple-system,'Segoe UI',sans-serif;accent-color:#7aaaff}
@@ -80,6 +81,7 @@ body[data-ds-dark-theme] .ces-star__dot{background:#f5f3ff;box-shadow:0 0 5px rg
 .ces-set input{margin:0;flex:none}.ces-set input:is([type=checkbox],[type=radio]){width:14px;height:14px;cursor:pointer}
 .ces-set__group--motion{grid-template-columns:23% 1fr 1fr;align-items:center}.ces-set__category,.ces-set__row,.ces-set__effects legend{font-size:12px;opacity:.8}
 .ces-set__features .ces-set__group+.ces-set__group{margin-top:7px}.ces-set__hint{display:block;margin:-2px 0 0 20px;font-size:12px;line-height:1.5;opacity:.72}
+.ces-set__more{margin-top:9px;padding-top:8px;border-top:1px solid var(--ces-line)}.ces-set__more summary{cursor:pointer;font-weight:500}.ces-set__more[open] summary{margin-bottom:7px}.ces-set__more>.ces-set__hint{margin-top:5px}
 .ces-set__appearance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px 5px}
 .ces-set__appearance>*:not(.ces-set__group--color),.ces-set__row{grid-column:1/-1}
 .ces-set__group--reachedTicks{grid-template-columns:auto auto auto;justify-content:space-between;gap:5px 4px}
@@ -94,8 +96,9 @@ body[data-ds-dark-theme] .ces-star__dot{background:#f5f3ff;box-shadow:0 0 5px rg
 @media(max-width:340px){.ces-set__group--reachedTicks,.ces-set__appearance{grid-template-columns:1fr 1fr}.ces-set__actions{flex-wrap:wrap}.ces-set__actions button{padding:4px 6px}}
 .ces-set button:hover{background:rgba(127,127,127,.14)}
 body[data-ds-dark-theme] .ces-set{background:var(--dsw-alias-bg-base,#24262c);color:var(--dsw-alias-label-pri,#e8e9ec)}
-.ces-inline[data-reached-ticks='dim'] .ces-tick[data-on='1']{background:rgba(128,128,128,.30);background:color-mix(in srgb,var(--dsw-alias-label-primary,#0f1115) 26%,transparent)}
-.ces-inline[data-reached-ticks='hidden'] .ces-tick[data-on='1']{display:none}
+.ces-slider-root[data-reached-ticks='dim'] .ces-tick[data-on='1']{background:rgba(128,128,128,.30);background:color-mix(in srgb,var(--dsw-alias-label-primary,#0f1115) 26%,transparent)}
+.ces-slider-root[data-reached-ticks='hidden'] .ces-tick[data-on='1']{display:none}</style>
+<style>
 /* 仅预览页模拟 DSH 截图里约 42 px 宽、15 px 圆角的旋钮。 */
 .preview-card .ces-track{border-radius:17px}
 .preview-card .ces-knob{border-radius:15px}
@@ -748,6 +751,7 @@ function buildSettingsPanel() {
       var schema = (typeof SETTINGS_SCHEMA === "undefined") ? [] : SETTINGS_SCHEMA;
       var motion = "";
       var features = "";
+      var more = "";
       var appearance = "";
       var effects = "";
       for (var i = 0; i < schema.length; i += 1) {
@@ -755,6 +759,7 @@ function buildSettingsPanel() {
         if (schema[i].effect) effects += control;
         else if (schema[i].appearance) appearance += control;
         else if (schema[i].key === "motion") motion = control;
+        else if (schema[i].more) more += control;
         else features += control;
       }
 
@@ -768,7 +773,9 @@ function buildSettingsPanel() {
         '<div class="ces-set__title">滑条设置</div>' +
         '<div class="ces-set__body">' +
         '<fieldset class="ces-set__section"><legend>手感</legend>' + motion + '</fieldset>' +
-        '<fieldset class="ces-set__section ces-set__features"><legend>功能</legend>' + features + '</fieldset>' +
+        '<fieldset class="ces-set__section ces-set__features"><legend>功能</legend>' + features +
+        '<details class="ces-set__more"><summary>更多档位切换方式</summary>' + more +
+        '<small class="ces-set__hint">仅在滑条上生效。向上滚提高一档，向下滚降低一档。支持触控板轻扫，Auto 模式除外。</small></details></fieldset>' +
         '<fieldset class="ces-set__section ces-set__appearance"><legend>外观</legend>' + appearance +
         '<fieldset class="ces-set__effects"><legend>粒子效果（可叠加）</legend>' + effects + '</fieldset>' +
         '<button type="button" data-ces-appearance-reset>恢复默认外观</button></fieldset></div>' +
@@ -884,7 +891,6 @@ function closeSettingsPanel() {
 function dumpTrace() {
       try {
         var buf = traceBuf.slice();
-        if (buf.length === 0) return "（还没有记录：请先在滑条上拖动/松手几次，再点这里）";
         var samples = buf.filter(function (e) { return e && e.k === "s"; });
         var jumps = [];
         for (var i = 1; i < samples.length; i += 1) {
@@ -894,6 +900,7 @@ function dumpTrace() {
         jumps.sort(function (a, b) { return b.d - a.d; });
         var lines = [];
         lines.push("=== 滑条诊断 " + new Date().toISOString() + " ===");
+        lines = lines.concat(layoutDiagnostics());
         lines.push("记录 " + buf.length + " 条（采样 " + samples.length + "）");
         lines.push("动画模式 = " + readSettings().motion + " ; 系统减少动态 = " + systemReducedMotion());
         lines.push("单帧跳变(>2%) 次数: " + jumps.length);
@@ -924,6 +931,54 @@ function dumpTrace() {
       } catch (error) {
         return "诊断生成失败: " + String(error && error.message ? error.message : error);
       }
+    }
+
+function layoutDiagnostics() {
+      var lines = ["运行版本 " + PLUGIN_VERSION];
+      try {
+        var sheet = document.querySelector('style[data-plugin-css="' + STYLE_MARKER + '"]');
+        lines.push("CSS " + (sheet && sheet.getAttribute("data-ces-version") || "未知") +
+          (sheet && sheet.textContent === CSS ? "（匹配）" : "（内容不匹配）"));
+        var anchor = settingsUiState.anchorEl;
+        var root = anchor && document.body.contains(anchor) ? anchor : document;
+        var track = root.querySelector('[data-ces-part="track"]');
+        if (!track) return lines.concat("未找到滑条");
+        var origin = track.getBoundingClientRect();
+        ["track", "visuals", "fill", "knob-motion", "knob"].forEach(function (name) {
+          var el = name === "track" ? track : track.querySelector('[data-ces-part="' + name + '"]');
+          if (!el) { lines.push(name + " 缺失"); return; }
+          var box = el.getBoundingClientRect();
+          var css = window.getComputedStyle ? window.getComputedStyle(el) : null;
+          lines.push(name + " " + box.width + "×" + box.height +
+            " x=" + (box.left - origin.left) + " y=" + (box.top - origin.top) +
+            (css ? " " + css.position + " / " + css.display + " / " + css.transform : ""));
+        });
+      } catch (error) { lines.push("布局信息不可用"); }
+      return lines;
+    }
+
+function wheelStep(event, gesture, now) {
+      var dy = event.deltaY;
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey ||
+          !dy || !isFinite(dy) || Math.abs(event.deltaX || 0) >= Math.abs(dy)) return 0;
+      event.preventDefault();
+      event.stopPropagation();
+      if (gesture.last === undefined || now - gesture.last > 160) {
+        gesture.smooth = false;
+        gesture.sum = 0;
+        gesture.used = false;
+      }
+      gesture.last = now;
+      var distance = Math.abs(dy);
+      if (event.deltaMode || (!gesture.smooth && distance >= 40 && distance % 10 === 0)) {
+        return dy < 0 ? 1 : -1;
+      }
+      gesture.smooth = true;
+      if (gesture.used) return 0;
+      gesture.sum += dy;
+      if (Math.abs(gesture.sum) < 10) return 0;
+      gesture.used = true;
+      return gesture.sum < 0 ? 1 : -1;
     }
 
 function systemReducedMotion() {
@@ -959,13 +1014,16 @@ function detentTargetIndex(pos, cur, count, third) {
 /* ⚠️ 这里**由 constantNames 自动生成**，不再手写清单 ——
    早先手写过，结果新增常量忘了加，预览页一按下就 ReferenceError 整页挂掉。
    手写清单与 constantNames 必须同步，这种"两处维护"迟早漏一侧。 */
+var PLUGIN_VERSION = "2.0.6";
+var PACKAGE_ID = "dsh-codex-effort-slider";
+var STYLE_MARKER = "dsh-codex-effort-slider";
 var ROW_PADDING_BLOCK = "10px";
 var PARTICLE_UPDATE_MS = 33.333333333333336;
 var TRACK_HEIGHT = 42;
 var KNOB_SIZE = 42;
 var KNOB_RADIUS = 21;
 var FILL_RADIUS = "border-radius:21px 0 0 21px";
-var SETTINGS_SCHEMA = [{"key":"motion","kind":"radio","label":"手感","default":"full","options":[{"value":"fast","label":"快速","category":"档位"},{"value":"smooth","label":"平滑","category":"档位"},{"value":"quick","label":"简洁","category":"连续"},{"value":"full","label":"完整","category":"连续"}]},{"key":"carryEffort","kind":"switch","label":"切换模型时沿用档位","default":true},{"key":"showOff","kind":"switch","label":"显示 Off 档位","hint":"仅在支持 Off 的 DeepSeek 账号和 API 模型上生效。选择 Off 会关闭思考，可能影响回答质量。","default":false},{"key":"reachedTicks","appearance":true,"kind":"radio","group":"已到达档位的刻度点","label":"刻度点","default":"hidden","options":[{"value":"highlight","label":"亮白显示"},{"value":"dim","label":"与未到达同色"},{"value":"hidden","label":"隐藏"}]},{"key":"composerBar","appearance":true,"kind":"switch","group":"模型按钮彩环","label":"在模型按钮外描一圈彩边","default":true},{"key":"startColor","appearance":true,"kind":"color","label":"起始色","default":"#4d93f8"},{"key":"midColor","appearance":true,"kind":"color","label":"中段色","default":"#9333ea"},{"key":"endColor","appearance":true,"kind":"color","label":"最高档颜色","default":"#4c1d95"},{"key":"particleShape","appearance":true,"kind":"radio","label":"粒子形状","group":"粒子形状","default":"dot","options":[{"value":"dot","label":"圆点"},{"value":"diamond","label":"菱形"},{"value":"spark","label":"四角星"},{"value":"glyph","label":"自定义符号"}]},{"key":"particleGlyph","appearance":true,"kind":"glyph","label":"粒子符号","default":"✦"},{"key":"effectMeteor","appearance":true,"effect":true,"kind":"switch","label":"偶发流星","default":false},{"key":"effectDepth","appearance":true,"effect":true,"kind":"switch","label":"远景小星","default":false},{"key":"effectTwinkle","appearance":true,"effect":true,"kind":"switch","label":"星光微闪","default":false},{"key":"effectBurst","appearance":true,"effect":true,"kind":"switch","label":"最高档星尘","default":false}];
+var SETTINGS_SCHEMA = [{"key":"motion","kind":"radio","label":"手感","default":"full","options":[{"value":"fast","label":"快速","category":"档位"},{"value":"smooth","label":"平滑","category":"档位"},{"value":"quick","label":"简洁","category":"连续"},{"value":"full","label":"完整","category":"连续"}]},{"key":"carryEffort","kind":"switch","label":"切换模型时沿用档位","default":true},{"key":"showOff","kind":"switch","label":"显示 Off 档位","hint":"仅在支持 Off 的 DeepSeek 账号和 API 模型上生效。选择 Off 会关闭思考，可能影响回答质量。","default":false},{"key":"wheelTrack","kind":"switch","more":true,"label":"滚轮换档","default":false},{"key":"reachedTicks","appearance":true,"kind":"radio","group":"已到达档位的刻度点","label":"刻度点","default":"hidden","options":[{"value":"highlight","label":"亮白显示"},{"value":"dim","label":"与未到达同色"},{"value":"hidden","label":"隐藏"}]},{"key":"composerBar","appearance":true,"kind":"switch","group":"模型按钮彩环","label":"在模型按钮外描一圈彩边","default":true},{"key":"startColor","appearance":true,"kind":"color","label":"起始色","default":"#4d93f8"},{"key":"midColor","appearance":true,"kind":"color","label":"中段色","default":"#9333ea"},{"key":"endColor","appearance":true,"kind":"color","label":"最高档颜色","default":"#4c1d95"},{"key":"particleShape","appearance":true,"kind":"radio","label":"粒子形状","group":"粒子形状","default":"dot","options":[{"value":"dot","label":"圆点"},{"value":"diamond","label":"菱形"},{"value":"spark","label":"四角星"},{"value":"glyph","label":"自定义符号"}]},{"key":"particleGlyph","appearance":true,"kind":"glyph","label":"粒子符号","default":"✦"},{"key":"effectMeteor","appearance":true,"effect":true,"kind":"switch","label":"偶发流星","default":false},{"key":"effectDepth","appearance":true,"effect":true,"kind":"switch","label":"远景小星","default":false},{"key":"effectTwinkle","appearance":true,"effect":true,"kind":"switch","label":"星光微闪","default":false},{"key":"effectBurst","appearance":true,"effect":true,"kind":"switch","label":"最高档星尘","default":false}];
 var SETTINGS_VERSION = 3;
 var SETTINGS_KEY = "dsh-codex-effort-slider.settings";
 var SETTINGS_EVENT = "dsh-codex-effort-slider:settings";
@@ -999,6 +1057,7 @@ var COLOR_DEEP = [76,29,149];
 var COLOR_TEXT_VIOLET = [139,92,246];
 /* 星尘参数表：抽出来的 starDelayFor 会读 PARTICLES，这里必须真的建出来
    （少了它预览页会 ReferenceError 整个脚本挂掉 —— 生成期有守卫盯着这件事）。 */
+var CSS = document.querySelector("style[data-plugin-css]").textContent;
 var PARTICLES = [{"y":52,"phase":0.6180339887498949},{"y":84,"phase":0.2360679774997898},{"y":64,"phase":0.8541019662496847},{"y":16,"phase":0.4721359549995796},{"y":92,"phase":0.09016994374947451},{"y":44,"phase":0.7082039324993694},{"y":76,"phase":0.3262379212492643},{"y":56,"phase":0.9442719099991592},{"y":88,"phase":0.5623058987490541},{"y":40,"phase":0.18033988749894903},{"y":36,"phase":0.7983738762488439},{"y":68,"phase":0.41640786499873883},{"y":48,"phase":0.03444185374863373},{"y":80,"phase":0.6524758424985286},{"y":32,"phase":0.27050983124842354},{"y":28,"phase":0.8885438199983184},{"y":60,"phase":0.5065778087482133},{"y":12,"phase":0.12461179749810825},{"y":72,"phase":0.7426457862480031},{"y":24,"phase":0.36067977499789805},{"y":20,"phase":0.978713763747793},{"y":8,"phase":0.5967477524976879}];
 var CATALOGS = {
   "4": [{id:"off",name:"Off"},{id:"low",name:"Low"},{id:"high",name:"High"},{id:"max",name:"Max"}],
@@ -1030,7 +1089,7 @@ row.style.paddingTop = ROW_PADDING_BLOCK;
 row.style.paddingBottom = ROW_PADDING_BLOCK;
 
 var host = document.createElement("div");
-host.className = "ces-inline";
+host.className = "ces-slider-root";
 host.setAttribute("data-energy", "0");
 row.appendChild(host);
 
@@ -1290,6 +1349,18 @@ track.addEventListener("keydown", function (event) {
   else if (event.key === "End") next = levels.length - 1;
   else return;
   event.preventDefault();
+  moveByStep(next);
+});
+var wheelGesture = {};
+track.addEventListener("wheel", function (event) {
+  if (!readSettings().wheelTrack || activePointerId !== null || LEVELS[current].length < 2) return;
+  var step = wheelStep(event, wheelGesture, nowMs());
+  var next = index + step;
+  if (step && next >= 0 && next < LEVELS[current].length) moveByStep(next);
+}, { passive: false });
+
+function moveByStep(next) {
+  var levels = LEVELS[current];
   burstOnEntry(parts, index, next, levels.length);
   index = next;
   if (syncVisibleLevels()) return;
@@ -1298,9 +1369,10 @@ track.addEventListener("keydown", function (event) {
   motion.target = pctFromIndex(next, levels.length);
   render(motion.x);
   startFrames();
-});
+}
 
 function setLevels(key) {
+  wheelGesture = {};
   if (current === key) return;
   var previous = LEVELS[current][index];
   var next = previewLevels(key, null);

@@ -124,6 +124,8 @@ const { fns, particles } = extractFunctions([
   "syncSettingsPanel",
   "closeSettingsPanel",
   "dumpTrace",
+  "layoutDiagnostics",
+  "wheelStep",
   "systemReducedMotion",
   "motionMode",
   "motionParamsForMode",
@@ -131,6 +133,9 @@ const { fns, particles } = extractFunctions([
   "detentTargetIndex",
 ]);
 const constantNames = [
+  "PLUGIN_VERSION",
+  "PACKAGE_ID",
+  "STYLE_MARKER",
   "ROW_PADDING_BLOCK",
   "PARTICLE_UPDATE_MS",
   "TRACK_HEIGHT",
@@ -190,7 +195,7 @@ if (!css.includes(".ces-energy") || !css.includes(".ces-star__dot")) {
 {
   const declared = new Set([
     ...constantNames,
-    "PARTICLES",
+    "PARTICLES", "CSS",
   ]);
   const BUILTINS = new Set([
     "Math", "JSON", "Object", "String", "Array", "Number", "Boolean", "Date", "RegExp",
@@ -238,7 +243,9 @@ h1{margin:0;font-size:clamp(23px,5vw,32px);letter-spacing:-.04em;line-height:1.2
 .controls select,.page-head button,.back-to-slider{font:inherit;font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-3);color:inherit;cursor:pointer}
 .page-head button:hover,.back-to-slider:hover{background:var(--dsw-alias-interactive-bg-hover)}
 /* ── 以下是**从 lib/client.js 抽取的真 CSS** ── */
-${css}
+</style>
+<style data-plugin-css="${constants.STYLE_MARKER}" data-ces-version="${constants.PLUGIN_VERSION}">${css}</style>
+<style>
 /* 仅预览页模拟 DSH 截图里约 42 px 宽、15 px 圆角的旋钮。 */
 .preview-card .ces-track{border-radius:17px}
 .preview-card .ces-knob{border-radius:15px}
@@ -301,6 +308,7 @@ ${fns}
 ${constantNames.map((n) => `var ${n} = ${JSON.stringify(constants[n])};`).join("\n")}
 /* 星尘参数表：抽出来的 starDelayFor 会读 PARTICLES，这里必须真的建出来
    （少了它预览页会 ReferenceError 整个脚本挂掉 —— 生成期有守卫盯着这件事）。 */
+var CSS = document.querySelector("style[data-plugin-css]").textContent;
 var PARTICLES = ${JSON.stringify(particles)};
 var CATALOGS = {
   "4": [{id:"off",name:"Off"},{id:"low",name:"Low"},{id:"high",name:"High"},{id:"max",name:"Max"}],
@@ -332,7 +340,7 @@ row.style.paddingTop = ROW_PADDING_BLOCK;
 row.style.paddingBottom = ROW_PADDING_BLOCK;
 
 var host = document.createElement("div");
-host.className = "ces-inline";
+host.className = "ces-slider-root";
 host.setAttribute("data-energy", "0");
 row.appendChild(host);
 
@@ -592,6 +600,18 @@ track.addEventListener("keydown", function (event) {
   else if (event.key === "End") next = levels.length - 1;
   else return;
   event.preventDefault();
+  moveByStep(next);
+});
+var wheelGesture = {};
+track.addEventListener("wheel", function (event) {
+  if (!readSettings().wheelTrack || activePointerId !== null || LEVELS[current].length < 2) return;
+  var step = wheelStep(event, wheelGesture, nowMs());
+  var next = index + step;
+  if (step && next >= 0 && next < LEVELS[current].length) moveByStep(next);
+}, { passive: false });
+
+function moveByStep(next) {
+  var levels = LEVELS[current];
   burstOnEntry(parts, index, next, levels.length);
   index = next;
   if (syncVisibleLevels()) return;
@@ -600,9 +620,10 @@ track.addEventListener("keydown", function (event) {
   motion.target = pctFromIndex(next, levels.length);
   render(motion.x);
   startFrames();
-});
+}
 
 function setLevels(key) {
+  wheelGesture = {};
   if (current === key) return;
   var previous = LEVELS[current][index];
   var next = previewLevels(key, null);

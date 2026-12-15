@@ -53,7 +53,7 @@ Auto 由模型提供。手动调档时，滑条最右端对应模型提供的最
 
 在滑条上点**右键**打开设置。触屏可以原地长按，键盘可以在滑条获得焦点后按 `Shift + F10`。设置即时生效，并保存在当前客户端。
 
-2.0.5 将设置分为「手感」「功能」「外观」三组。[在线试玩](https://htmlpreview.github.io/?https://raw.githubusercontent.com/Microqian2th/dsh-codex-effort-slider/main/preview/panel.html)中可切换档位示例，观察滑条和模型按钮的变化。
+设置分为「手感」「功能」「外观」三组。[在线试玩](https://htmlpreview.github.io/?https://raw.githubusercontent.com/Microqian2th/dsh-codex-effort-slider/main/preview/panel.html)中可切换档位示例，观察滑条和模型按钮的变化。
 
 ### 选择适合自己的手感
 
@@ -68,6 +68,7 @@ Auto 由模型提供。手动调档时，滑条最右端对应模型提供的最
 
 - **切换模型时沿用档位**默认开启。插件先匹配档位 ID，再匹配名称（忽略大小写和空格），都不匹配时按相对位置选择最近的手动档。切换会话、使用 Auto 或新模型已有非默认选择时，保留 DSH 的选择。
 - **显示 Off 档位**默认关闭。使用 DeepSeek 账号或官方 API 时，开启后可在支持 Off 的模型上手动关闭思考。若 Off 是当前档位或模型默认档，滑条仍会显示它。开关本身不改变推理等级，按比例换档也不会把普通档映射到 Off。
+- **更多档位切换方式 → 滚轮换档**默认关闭。开启后，展开模型菜单并将鼠标放在滑条上，向上滚提高一档，向下滚降低一档。触控板轻扫按一档处理，连续滚动会合并提交。收起的模型按钮和其他区域不响应换档，Auto 模式保留原有行为。[功能建议 #37](https://github.com/Microqian2th/dsh-codex-effort-slider/issues/37)
 
 ### 配色、刻度和粒子
 

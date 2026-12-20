@@ -2542,6 +2542,56 @@ section("60. 拖动位置和星点更新频率独立");
   c.react.unmount();
 }
 
+/* ══════════════════════════════════════════════════════════════════════ */
+
+section("61. 档位按强度序排列（目录下发顺序 ≠ 强度序）");
+{
+  const I = (await setup()).internals;
+  const ids = (levels) => levels.map((level) => level.id).join(",");
+  const raw = (...list) => list.map((id) => ({ id, name: id }));
+
+  // ① 纯函数：按强度排序
+  eq(ids(I.sortLevelsByStrength(raw("on", "off"))), "off,on", "[61] 两档按 on→off 下发时排成 off→on");
+  eq(ids(I.sortLevelsByStrength(raw("high", "max", "low", "off"))), "off,low,high,max", "[61] 高→最大→低→关闭 被重排成 关闭→低→高→最大");
+  eq(ids(I.sortLevelsByStrength(raw("ultra", "xhigh", "medium", "minimal", "light"))), "minimal,light,medium,xhigh,ultra", "[61] 私有档位 id 也按强度序");
+
+  // ② 稳定性 / 未知 id 不变式
+  eq(ids(I.sortLevelsByStrength(raw("none", "off"))), "none,off", "[61] 同排名保持原相对顺序（off/none）");
+  eq(ids(I.sortLevelsByStrength(raw("on", "high"))), "on,high", "[61] 同排名保持原相对顺序（high/on）");
+  eq(ids(I.sortLevelsByStrength(raw("mystery-a", "mystery-b", "mystery-c"))), "mystery-a,mystery-b,mystery-c", "[61] 全是未登记 id 时逐项不变（未知 provider 零行为变化）");
+  eq(ids(I.sortLevelsByStrength(raw("mystery", "off", "high"))), "off,high,mystery", "[61] 未登记 id 落到所有已知档位之后");
+  eq(I.effortRankOf("off"), 0, "[61] effortRankOf(off) = 0");
+  eq(I.effortRankOf("mid"), 4, "[61] mid 是 medium 的别名（换模型时的比例沿用依赖它的位置）");
+  eq(I.effortRankOf("not-a-level"), I.UNKNOWN_EFFORT_RANK, "[61] 未登记 id 的排名 = UNKNOWN_EFFORT_RANK");
+  eq(I.sortLevelsByStrength(null).length, 0, "[61] 非数组输入返回空数组");
+
+  // ③ 集成：目录把低档排在高档后面时，滑条显示顺序按强度重排
+  const reversed = { ...DEFAULT_MODEL, id: "reversed-order", reasoning: {
+    defaultEffort: "high",
+    efforts: [{ id: "high", name: "High" }, { id: "max", name: "Max" }, { id: "low", name: "Low" }],
+  } };
+  const c = await setup({ host: { model: reversed } });
+  eq(c.menu.seatEffortEl.getAttribute("data-ces-seat-levels"), "Low\nHigh\nMax",
+    "[61] 目录按 高→最大→低 下发时，滑条显示为 低→高→最大");
+  eq(c.react.findAll("tick").length, 3, "[61] 重排不增减档位数量");
+  const before = c.host.selects.length;
+  track(c.react).fire("onKeyDown", { key: "Home" });
+  await settle();
+  eq(c.host.selects.length, before + 1, "[61] Home 键触发一次写回");
+  eq(c.host.selects.at(-1)?.reasoningEffort, "low", "[61] 重排后 Home 落到真正最弱的 Low（修复前是 High）");
+  c.react.unmount();
+
+  // ④ 未登记 id 保留原相对顺序并排到末尾
+  const mixed = { ...DEFAULT_MODEL, id: "mixed-order", reasoning: {
+    defaultEffort: "high",
+    efforts: [{ id: "high", name: "High" }, { id: "quantum", name: "Quantum" }, { id: "max", name: "Max" }, { id: "low", name: "Low" }],
+  } };
+  const e = await setup({ host: { model: mixed } });
+  eq(e.menu.seatEffortEl.getAttribute("data-ces-seat-levels"), "Low\nHigh\nMax\nQuantum",
+    "[61] 未登记档位 Quantum 排在末尾，其余按强度序");
+  e.react.unmount();
+}
+
 console.log(`\n${failed === 0 ? "全部通过 ✅" : "有失败 ❌"} （${passed} 项通过，${failed} 项失败）`);
 if (failed > 0) {
   console.log("失败项：");

@@ -19,6 +19,9 @@
 
 | 贡献者 | 贡献 |
 | --- | --- |
+| [Elysia-forever1](https://github.com/Elysia-forever1) | [#41](https://github.com/Microqian2th/dsh-codex-effort-slider/pull/41) 提供模型菜单挂载延迟的对照测量、批量读取星点动画的实现和回归测试。 |
+| [Healway](https://github.com/Healway) | [#40](https://github.com/Microqian2th/dsh-codex-effort-slider/pull/40) 提供档位强度排序方案、乱序目录示例和别名映射。 |
+| [CaiYan12](https://github.com/CaiYan12) | [#17](https://github.com/Microqian2th/dsh-codex-effort-slider/pull/17) 提出修正 Qoder CN 档位顺序的方案。 |
 | [ycy0820](https://github.com/ycy0820) | [#35](https://github.com/Microqian2th/dsh-codex-effort-slider/issues/35) 提出切换模型时沿用推理档位的需求，提供复现步骤、档位匹配方案和本地验证结果。 |
 | **CherryMian** | #24：定位并修复拖动期的 layout thrashing（MutationObserver rAF 防抖）✓ |
 | **Joey0609** | #26：兼容 Codex 订阅的多行菜单，菜单不再被 resize 关闭 ✓ |

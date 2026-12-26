@@ -2504,6 +2504,27 @@ section("58. 自选粒子效果与平滑吸附");
   c.react.unmount();
 }
 
+section("59b. 星点动画先批量读取，再调速");
+{
+  const c = await setup();
+  const stars = c.react.findAll("star");
+  let reads = 0;
+  let readsAtFirstWrite;
+  for (const star of stars) {
+    star.getAnimations = () => {
+      reads++;
+      return [{
+        get playbackRate() { return -1; },
+        set playbackRate(value) { readsAtFirstWrite ??= reads; },
+      }];
+    };
+  }
+  await pressAndSettle(c, 150);
+  ok(stars.length > 1 && readsAtFirstWrite === stars.length, "[59b] 首次调速前已读取全部主星动画");
+  eq(reads, stars.length, "[59b] 后续绘制复用已有动画");
+  c.react.unmount();
+}
+
 section("60. 拖动位置和星点更新频率独立");
 {
   const c = await setup();

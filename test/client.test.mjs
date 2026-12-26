@@ -2563,6 +2563,99 @@ section("60. 拖动位置和星点更新频率独立");
   c.react.unmount();
 }
 
+section("61. 手动档位按强度排序，保留未知档位位置和原始 ID");
+{
+  const c = await setup();
+  const I = c.internals;
+  const raw = ids => ids.split(",").map(id => Object.freeze({id, name:id}));
+  const ids = list => list.map(level => level.id).join(",");
+  function order(list, provider = "other", selected = "high") {
+    return ids(I.manualLevels(Object.freeze(raw(list)), provider, "high", selected, false));
+  }
+  eq(order("on,off"), "off,on", "[61] 开关型目录按关闭、开启排列");
+  eq(order("high,max,low,off"), "off,low,high,max", "[61] 乱序目录从弱到强");
+  eq(order("ultra,xhigh,extra_high,medium,low,light,minimal"), "minimal,light,low,medium,extra_high,xhigh,ultra", "[61] 扩展档位强度序");
+  eq(order("max,mid,medium,on,high,none,off"), "none,off,mid,medium,on,high,max", "[61] 同强度的别名维持提供方顺序");
+  eq(order("HiGh,custom,LOW,auto,opaque,max"), "LOW,custom,HiGh,opaque,max", "[61] 未知档位位置按可见手动档计算，原始 ID 保持大小写");
+  eq(order("z,constructor,__proto__,a"), "z,constructor,__proto__,a", "[61] 全未知的模型完全保留原序");
+  eq(order("max,off,auto,special,low,high","deepseek-account"), "low,special,high,max", "[61] 先过滤 Off 和 Auto，再排序");
+  eq(order("max,off,auto,special,low,high","deepseek-account","off"), "off,low,special,high,max", "[61] 当前 Off 仍可见");
+  c.react.unmount();
+}
+{
+  const model = {...DEFAULT_MODEL, reasoning:{defaultEffort:"high", efforts:[
+    {id:"high",name:"High"}, {id:"auto",name:"Auto"}, {id:"MAX",name:"Max"},
+    {id:"low",name:"Low"}, {id:"off",name:"Off"}
+  ]}};
+  const c = await setup({host:{model}});
+  eq(track(c.react).getAttribute("aria-valuenow"), "2", "[61] 初始 High 映射到排序后的位置");
+  eq(c.react.findAll("tick").length, 4, "[61] Auto 不参与手动排序");
+  eq(c.host.selects.length, 0, "[61] 只改变显示顺序，不主动写回");
+  await enableWheel(c);
+  wheel(track(c.react), -100);
+  eq(displayedEffort(c.menu.effortValueEl), "Max", "[61] 滚轮向上提高一档");
+  await wait(160);
+  eq(c.host.selects.at(-1)?.reasoningEffort, "MAX", "[61] 提交原始大小写 ID");
+  await runFrames(c);
+  track(c.react).fire("onKeyDown", {key:"Home"});
+  await settle();
+  eq(c.host.selects.at(-1)?.reasoningEffort, "off", "[61] 键盘 Home 选择最弱档");
+  await runFrames(c);
+  await pressAndSettle(c, 105);
+  eq(displayedEffort(c.menu.effortValueEl), "Low", "[61] 拖动到第二格预览 Low");
+  await releaseAndSettle(c);
+  eq(c.host.selects.at(-1)?.reasoningEffort, "low", "[61] 松手提交对应 ID");
+  eq(model.reasoning.efforts[0].id, "high", "[61] 宿主目录原序不变");
+  c.react.unmount();
+}
+
+section("62. 远景动画缓存跟随实际节点");
+{
+  const c = await setup();
+  const I = c.internals;
+  I.writeSettings({effectDepth:true});
+  await settle();
+  const node = track(c.react);
+  let reads = 0;
+  let writes = 0;
+  let firstWrite;
+  const attach = el => {
+    el.getAnimations = () => {
+      reads++;
+      return [{get playbackRate() {return -1;}, set playbackRate(v) {firstWrite ??= reads; writes++;}}];
+    };
+  };
+  const far = c.react.findAll("far-star");
+  for (const el of [...far, ...c.react.findAll("star")]) attach(el);
+  let parts;
+  function refresh(depth = true) {
+    parts = I.sliderParts(node, parts);
+    I.syncParticleEffects(parts, {effectDepth:depth});
+    I.paintPosition(parts, 1, 4, null);
+  }
+  refresh();
+  eq(firstWrite, 30, "[62] 两层共 30 颗星全部读完后才调速");
+  refresh();
+  eq(reads, 30, "[62] 同节点重渲染时两层均复用动画");
+  eq(writes, 60, "[62] 缓存命中仍能调速");
+  const old = far.at(-1);
+  const field = old.parentNode;
+  old.remove();
+  const replacement = c.document.createElement("span");
+  field.appendChild(replacement);
+  replacement.getAnimations = () => { reads++; return []; };
+  refresh();
+  eq(reads, 31, "[62] 数量不变但节点被替换，仅重读新节点");
+  attach(replacement);
+  refresh();
+  eq(reads, 32, "[62] 空动画下次重试");
+  refresh(false);
+  eq(parts.farStars.length, 0, "[62] 关闭远景时丢弃旧引用");
+  refresh();
+  ok(parts.farStars.every(star => !far.includes(star.el) && !star.animations), "[62] 重新启用不沿用旧节点的动画");
+  c.react.unmount();
+}
+
 console.log(`\n${failed === 0 ? "全部通过 ✅" : "有失败 ❌"} （${passed} 项通过，${failed} 项失败）`);
 if (failed > 0) {
   console.log("失败项：");

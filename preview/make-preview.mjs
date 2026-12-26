@@ -74,6 +74,7 @@ const { fns, particles } = extractFunctions([
   "seatRingShadow",
   "cssVariable",
   "paintPosition",
+  "cacheStarAnimations",
   "setStarRate",
   "starSlot",
   "paintStar",
@@ -99,6 +100,7 @@ const { fns, particles } = extractFunctions([
   // 连续运动引擎：预览页用**同一份**函数跑，观感才与真插件逐帧一致
   "clampAbs",
   "indexOfLevel",
+  "orderManualLevels",
   "manualLevels",
   "isAutoLevel",
   "carriedLevelIndex",
@@ -145,6 +147,7 @@ const constantNames = [
   "FILL_RADIUS",
   // 连续运动引擎的参数（预览页的拖动逻辑要用同一套，否则观感与真插件不一致）
   // 设置 schema 与版本号（normalizeSettings / readSettings 依赖）
+  "EFFORT_STRENGTH",
   "SETTINGS_SCHEMA",
   "SETTINGS_VERSION",
   // readSettings 用到的常量/可变缓存（缺了同样会 ReferenceError）
@@ -207,6 +210,20 @@ if (!css.includes(".ces-energy") || !css.includes(".ces-star__dot")) {
   if (missing.length > 0) {
     throw new Error(`预览页缺常量声明：${missing.join("、")} —— 会 ReferenceError 让整页脚本挂掉`);
   }
+}
+
+// 直接执行抽取出的代码，避免漏掉函数依赖时生成成功、打开却白屏。
+{
+  const preview = { ...constants, PARTICLES: particles };
+  runInNewContext(fns, preview);
+  const el = () => ({ style: {}, setAttribute() {} });
+  const parts = {
+    root: el(), visuals: el(), knobMotion: el(), stars: el(), fill: el(),
+    farStars: [{ el: el() }], particles: [preview.starSlot(el(), el(), 0)],
+  };
+  const levels = preview.manualLevels([{ id: "on", name: "On" }, { id: "off", name: "Off" }], "test", "on", "on", true);
+  preview.paintPosition(parts, 1, levels.length, null);
+  if (levels[0].id !== "off" || !parts.knobMotion.style.transform) throw new Error("预览页排序或首次绘制失败");
 }
 
 const html = `<!doctype html>

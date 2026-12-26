@@ -33,7 +33,7 @@ h1{margin:0;font-size:clamp(23px,5vw,32px);letter-spacing:-.04em;line-height:1.2
 .page-head button:hover,.back-to-slider:hover{background:var(--dsw-alias-interactive-bg-hover)}
 /* ── 以下是**从 lib/client.js 抽取的真 CSS** ── */
 </style>
-<style data-plugin-css="dsh-codex-effort-slider" data-ces-version="2.0.6">.ces-slider-root{--ces-accent:var(--dsw-alias-state-business-primary,var(--dsw-static-blue-450,#4d93f8));box-sizing:border-box;flex-basis:100%;width:100%;min-width:0}
+<style data-plugin-css="dsh-codex-effort-slider" data-ces-version="2.0.7">.ces-slider-root{--ces-accent:var(--dsw-alias-state-business-primary,var(--dsw-static-blue-450,#4d93f8));box-sizing:border-box;flex-basis:100%;width:100%;min-width:0}
 .ces-track{position:relative;box-sizing:border-box;height:42px;margin-top:2px;border-radius:999px;background:var(--dsw-alias-border-l1,rgba(15,17,21,.08));cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
 .ces-track:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--ces-accent));outline-offset:2px}
 .ces-visuals{position:absolute;inset:0;height:100%;clip-path:inset(0 calc(100% - var(--ces-fill-edge)) 0 0);pointer-events:none}
@@ -264,6 +264,8 @@ function paintPosition(parts, pct, count, palette, time) {
       var glow = 0.45 + 0.55 * progress;
       parts.starGlow = glow;
       var rate = speedFor(pct);
+      cacheStarAnimations(parts.farStars);
+      cacheStarAnimations(parts.particles);
       if (parts.farStars.length) {
         var t = clamp01((pct - ENERGY_END) / (1 - ENERGY_END));
         var farRate = rate * (.32 + .28 * t * t * (3 - 2 * t));
@@ -277,9 +279,16 @@ function paintPosition(parts, pct, count, palette, time) {
       }
     }
 
+function cacheStarAnimations(stars) {
+      for (var i = 0; i < stars.length; i++) {
+        var star = stars[i];
+        if (star.animations && star.animations.length) continue;
+        if (typeof star.el.getAnimations === "function") star.animations = star.el.getAnimations();
+      }
+    }
+
 function setStarRate(star, rate) {
-      if (typeof star.el.getAnimations !== "function") return;
-      if (!star.animations || !star.animations.length) star.animations = star.el.getAnimations();
+      if (!star.animations) return;
       for (var i = 0; i < star.animations.length; i++) {
         var animation = star.animations[i];
         if (animation.playbackRate !== rate) animation.playbackRate = rate;
@@ -382,7 +391,12 @@ function syncParticleEffects(parts, settings) {
           star.style.animationDelay = starDelayFor(i, duration) + "s";
         }
       });
-      parts.farStars = field ? Array.from(field.children, function (el) { return { el: el, animations: null }; }) : [];
+      // 与主星一样，只复用同一元素的动画。关闭远景时释放旧引用。
+      var previousFar = parts.farStars;
+      parts.farStars = field ? Array.from(field.children, function (el, index) {
+        var prior = previousFar && previousFar[index];
+        return prior && prior.el === el ? prior : { el: el, animations: null };
+      }) : [];
       parts.meteor = layer(host, settings.effectMeteor, "meteor", "ces-meteor");
       parts.burst = layer(parts.burstPlane, settings.effectBurst, "burst", "ces-burst", function (burst) {
         for (var i = 0; i < 5; i++) burst.appendChild(document.createElement("i"));
@@ -490,12 +504,27 @@ function indexOfLevel(levels, id) {
       return -1;
     }
 
+function orderManualLevels(visible) {
+      var slots = [];
+      var known = [];
+      for (var i = 0; i < visible.length; i++) {
+        var id = visible[i].id.trim().toLowerCase();
+        if (!Object.prototype.hasOwnProperty.call(EFFORT_STRENGTH, id)) continue;
+        slots.push(i);
+        known.push({ level: visible[i], rank: EFFORT_STRENGTH[id] });
+      }
+      known.sort(function (a, b) { return a.rank - b.rank; });
+      // visible 是筛选出来的新数组，不修改宿主目录或任何 level 对象。
+      for (var j = 0; j < slots.length; j++) visible[slots[j]] = known[j].level;
+      return visible;
+    }
+
 function manualLevels(catalog, provider, defaultId, selectedId, showOff) {
       var deepSeek = provider === "deepseek-account" || provider === "deepseek-official";
       var hideOff = deepSeek && !showOff && defaultId !== "off" && selectedId !== "off";
       var manual = catalog.filter(function (level) { return !isAutoLevel(level); });
-      if (!hideOff || manual.length < 2) return manual;
-      return manual.filter(function (level) { return level.id !== "off"; });
+      if (hideOff && manual.length > 1) manual = manual.filter(function (level) { return level.id !== "off"; });
+      return orderManualLevels(manual);
     }
 
 function isAutoLevel(level) {
@@ -1014,7 +1043,7 @@ function detentTargetIndex(pos, cur, count, third) {
 /* ⚠️ 这里**由 constantNames 自动生成**，不再手写清单 ——
    早先手写过，结果新增常量忘了加，预览页一按下就 ReferenceError 整页挂掉。
    手写清单与 constantNames 必须同步，这种"两处维护"迟早漏一侧。 */
-var PLUGIN_VERSION = "2.0.6";
+var PLUGIN_VERSION = "2.0.7";
 var PACKAGE_ID = "dsh-codex-effort-slider";
 var STYLE_MARKER = "dsh-codex-effort-slider";
 var ROW_PADDING_BLOCK = "10px";
@@ -1023,6 +1052,7 @@ var TRACK_HEIGHT = 42;
 var KNOB_SIZE = 42;
 var KNOB_RADIUS = 21;
 var FILL_RADIUS = "border-radius:21px 0 0 21px";
+var EFFORT_STRENGTH = {"off":0,"none":0,"minimal":1,"light":2,"low":3,"medium":4,"mid":4,"high":5,"on":5,"extra_high":6,"xhigh":7,"max":8,"ultra":9};
 var SETTINGS_SCHEMA = [{"key":"motion","kind":"radio","label":"手感","default":"full","options":[{"value":"fast","label":"快速","category":"档位"},{"value":"smooth","label":"平滑","category":"档位"},{"value":"quick","label":"简洁","category":"连续"},{"value":"full","label":"完整","category":"连续"}]},{"key":"carryEffort","kind":"switch","label":"切换模型时沿用档位","default":true},{"key":"showOff","kind":"switch","label":"显示 Off 档位","hint":"仅在支持 Off 的 DeepSeek 账号和 API 模型上生效。选择 Off 会关闭思考，可能影响回答质量。","default":false},{"key":"wheelTrack","kind":"switch","more":true,"label":"滚轮换档","default":false},{"key":"reachedTicks","appearance":true,"kind":"radio","group":"已到达档位的刻度点","label":"刻度点","default":"hidden","options":[{"value":"highlight","label":"亮白显示"},{"value":"dim","label":"与未到达同色"},{"value":"hidden","label":"隐藏"}]},{"key":"composerBar","appearance":true,"kind":"switch","group":"模型按钮彩环","label":"在模型按钮外描一圈彩边","default":true},{"key":"startColor","appearance":true,"kind":"color","label":"起始色","default":"#4d93f8"},{"key":"midColor","appearance":true,"kind":"color","label":"中段色","default":"#9333ea"},{"key":"endColor","appearance":true,"kind":"color","label":"最高档颜色","default":"#4c1d95"},{"key":"particleShape","appearance":true,"kind":"radio","label":"粒子形状","group":"粒子形状","default":"dot","options":[{"value":"dot","label":"圆点"},{"value":"diamond","label":"菱形"},{"value":"spark","label":"四角星"},{"value":"glyph","label":"自定义符号"}]},{"key":"particleGlyph","appearance":true,"kind":"glyph","label":"粒子符号","default":"✦"},{"key":"effectMeteor","appearance":true,"effect":true,"kind":"switch","label":"偶发流星","default":false},{"key":"effectDepth","appearance":true,"effect":true,"kind":"switch","label":"远景小星","default":false},{"key":"effectTwinkle","appearance":true,"effect":true,"kind":"switch","label":"星光微闪","default":false},{"key":"effectBurst","appearance":true,"effect":true,"kind":"switch","label":"最高档星尘","default":false}];
 var SETTINGS_VERSION = 3;
 var SETTINGS_KEY = "dsh-codex-effort-slider.settings";

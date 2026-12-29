@@ -1,0 +1,65 @@
+<svg class="symbols" aria-hidden="true"><defs>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.8 14a9 9 0 0 1-11-11 9.2 9.2 0 1 0 11 11Z"/></symbol>
+<symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></symbol>
+<symbol id="i-shrink" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4M4 15h5v5m6 0v-5h5"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+<symbol id="i-controls" viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="6" r="2.3"/><circle cx="15" cy="17" r="2.3"/></symbol>
+<symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 5v6h6M4.4 10a8 8 0 1 1 1.5 7"/></symbol>
+<symbol id="i-mouse" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></symbol>
+<symbol id="i-stars" viewBox="0 0 24 24"><path d="M10 3c1.4 7 2 7.6 9 9-7 1.4-7.6 2-9 9-1.4-7-2-7.6-9-9 7-1.4 7.6-2 9-9ZM19 2v5m-2.5-2.5h5M20 17v4m-2-2h4"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+</defs></svg>
+<header class="top"><div class="wrap topinner">
+  <div class="brand"><img src="@icon@" alt="" width="40" height="40"><h1>DSH 推理等级滑条</h1><span class="version">v@version@</span></div>
+  <nav><button type="button" id="theme" class="icon-button" aria-label="切换至浅色主题" title="切换至浅色主题"><svg class="ico"><use href="#i-sun"/></svg></button>
+  <a class="repo" href="https://github.com/Microqian2th/dsh-codex-effort-slider" target="_blank" rel="noopener noreferrer">GitHub <svg class="ico"><use href="#i-arrow"/></svg></a>
+  <a class="install" href="https://github.com/Microqian2th/dsh-codex-effort-slider#安装" target="_blank" rel="noopener noreferrer">安装插件 <svg class="ico"><use href="#i-arrow"/></svg></a></nav>
+</div></header>
+<main class="wrap workspace">
+  <section id="stage" aria-label="滑条实时预览">
+    <div class="stagebar"><span class="live">实时预览</span>
+    <div class="toolrow"><label class="selector"><span id="catalogName">四档模型</span><svg class="ico"><use href="#i-right"/></svg>
+      <select id="levels" aria-label="切换模拟模型">
+        <option value="4">四档模型</option><option value="2">两档模型</option><option value="6">六档模型</option>
+      </select></label>
+      <button class="icon-button" type="button" id="expand" title="全屏预览" aria-label="全屏预览"><svg class="ico"><use href="#i-expand"/></svg></button></div>
+    </div>
+    <div class="preview-card">
+      <div class="mock-menu" id="modelMenu">
+        <div class="mock-cell model"><span class="mock-cellLabel">模型</span>
+          <span class="mock-cellValue model-name">DeepSeek-V4.1-Flash</span><svg class="ico"><use href="#i-right"/></svg>
+          <select id="menuCatalog" aria-label="模拟切换模型"></select>
+        </div>
+        <div class="mock-cell" id="effortRow">
+          <button type="button" class="levelButton" aria-expanded="false" aria-controls="choices" id="chooseLevel">
+            <span class="mock-cellLabel" id="effortLabel">推理等级</span>
+            <span class="mock-cellValue" id="effortValue">High</span><svg class="ico"><use href="#i-right"/></svg>
+          </button>
+        </div>
+        <div id="choices" hidden></div>
+      </div>
+      <div class="mock-composer">
+        <button id="goalDemo" type="button" title="移除模拟命令" hidden>/goal ×</button>
+        <button type="button" class="mock-trigger" id="seat" aria-expanded="true" aria-controls="modelMenu">
+          <span class="mock-triggerLabel model-name">DeepSeek-V4.1-Flash</span>
+          <span class="mock-triggerEffort" id="seatEffort">High</span>
+          <svg class="ico"><use href="#i-right"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="tip"><svg class="ico"><use href="#i-mouse"/></svg><span id="help">拖动滑块换档，点击 ∞ 进入 Persistent</span></div>
+  </section>
+  <section class="presets" aria-label="粒子动效"><div class="bar"><h2><svg class="ico"><use href="#i-stars"/></svg>粒子动效</h2><span>点击即刻预览</span></div>
+    <div id="modes">@styles@</div>
+  </section>
+  <section id="settings" aria-label="滑条设置"></section>
+</main>
+<footer class="wrap"><span>本页仅模拟 DSH 操作，设置保存在当前浏览器。</span><button type="button" id="keys">操作指南 <span>?</span></button></footer>
+<dialog id="guide"><div class="bar"><h2>操作指南</h2><button type="button" class="icon-button" id="dismiss" aria-label="关闭">×</button></div>
+<dl><dt>切换推理等级</dt><dd>点击或拖动滑条，松手时应用显示的档位。也可以点击「推理等级」直接选择。切换模型可比较不同档位数量下的手感。默认模型还可选择 Auto，拖动时保持自动档。</dd>
+<dt>体验 Persistent</dt><dd>试玩默认开启 ∞ 入口。点击 ∞，或拖过最高档继续向右拉，按住至出现「松手启用」。再次点击 ∞ 即可退出。下方的动效卡片可以直接进入对应的 ∞ 预览。</dd>
+<dt>键盘与鼠标</dt><dd>聚焦滑条后按方向键换档，Home 和 End 跳到两端。右键滑条或按 Shift + F10 前往设置。按 Esc 关闭弹窗或退出全屏。</dd>
+<dt>目标模式</dt><dd>打开联动后，进入 ∞ 只会在预览中显示 /goal 标记。不会连接 DSH 或发送消息。</dd></dl></dialog>
+<div id="toast" role="status"></div>

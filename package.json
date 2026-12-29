@@ -1,6 +1,6 @@
 {
   "name": "dsh-codex-effort-slider",
-  "version": "2.0.7",
+  "version": "2.0.8",
   "icon": "./icon.png",
   "description": "Codex 风格的推理等级滑条：把 DSH 输入框工具行的推理等级档位换成一条可拖动的连续滑条 / A Codex-style reasoning-effort slider for DeepSeek Harness",
   "license": "MIT",
@@ -42,7 +42,7 @@
     "README.md", "CONTRIBUTORS.md"
   ],
   "scripts": {
-    "test": "node test/client.test.mjs",
+    "test": "node test/client.test.mjs && node test/persistent.test.mjs",
     "preview": "node preview/make-preview.mjs",
     "pack": "powershell -NoProfile -ExecutionPolicy Bypass -File ./pack-dist.ps1"
   },

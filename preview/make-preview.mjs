@@ -96,6 +96,8 @@ const { fns, particles } = extractFunctions([
   "starHash01",
   "knobOffsetOf",
   "isOffLevel",
+  "studioColor",
+  "mountPersistent",
   "valueColorFor",
   // 连续运动引擎：预览页用**同一份**函数跑，观感才与真插件逐帧一致
   "clampAbs",
@@ -155,7 +157,6 @@ const constantNames = [
   "SETTINGS_EVENT",
   "settingsCache",
   "settingsUiState",
-  "hintSeen",
   "traceBuf",
   "MOTION",
   "MOTION_REDUCED",
@@ -181,7 +182,6 @@ const constantNames = [
   "COLOR_BLUE",
   "COLOR_VIOLET",
   "COLOR_DEEP",
-  "COLOR_TEXT_VIOLET",
 ];
 const { values: constants, source: constantsSource } = extractConstants(source, constantNames);
 const css = extractCss(source, constantsSource);
@@ -270,11 +270,10 @@ h1{margin:0;font-size:clamp(23px,5vw,32px);letter-spacing:-.04em;line-height:1.2
 .embedded-settings .ces-set{position:static;width:100%;min-width:0;max-width:none;max-height:none;padding:18px;box-shadow:none;border-radius:18px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);overflow:visible}
 .embedded-settings .ces-set__title{font-size:19px;font-weight:650}
 .embedded-settings .ces-set__body{padding:0;overflow:visible}
-.settings-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px;margin:12px 0}
-.settings-controls .ces-set__appearance{padding:10px;margin:0;min-width:0}
+.embedded-settings .ces-set__tabs{margin-inline:0}
 .embedded-settings .ces-set__group label{min-height:25px}
 .embedded-settings .ces-set__actions{justify-content:space-between;align-items:center;flex-wrap:wrap}
-@media (max-width:550px){.settings-controls{grid-template-columns:minmax(0,1fr);gap:6px}.embedded-settings .ces-set{padding:14px}.mock-composer{margin-right:2px}}
+@media (max-width:550px){.embedded-settings .ces-set{padding:14px}.mock-composer{margin-right:2px}}
 </style>
 </head>
 <body data-ds-dark-theme>
@@ -428,7 +427,7 @@ var palette;
 function applyAppearance() {
   var settings = readSettings();
   syncParticleEffects(parts, settings);
-  palette = paletteFor(settings);
+  palette = paletteFor(settings, LEVELS[current]);
   host.dataset.shape = settings.particleShape;
   host.dataset.motion = settings.motion === "smooth" ? "smooth" : settings.motion === "quick" ? "concise" : "full";
   host.dataset.reachedTicks = settings.reachedTicks;
@@ -448,9 +447,47 @@ function renderTicks() {
   });
 }
 
-var paintedIndex = -1;
+var paintedIndex = -1, orbitGeometry, studioPad, studioInstance, studioIdentity, studioActive = false;
+function refreshStudio(levels) {
+  var settings=readSettings();
+  var identity=current+":"+levels.map(function(l){return l.id}).join(",");
+  if(studioInstance && (!settings.persistent || identity!==studioIdentity)){
+    studioInstance.dispose();
+    studioPad.remove();
+    studioInstance=null;
+    studioActive=false;
+  }
+  track.hidden=settings.persistent;
+  if(!settings.persistent)return false;
+  if(!studioInstance){
+    studioIdentity=identity;
+    studioPad=document.createElement("div");
+    studioPad.className="ces-p-track";
+    host.appendChild(studioPad);
+    studioPad.addEventListener("contextmenu",focusSettings);
+    studioInstance=mountPersistent(studioPad,levels,index,false,settings,{
+      start:function(){},
+      commit:function(i,on){index=i;studioActive=on;motion.x=motion.target=pctFromIndex(i,levels.length);},
+      paint:function(i,on,dragging,text){
+        var s=readSettings();
+        var color=on?s.persistentColor:studioColor(levels,i,s);
+        var shadow=color?"inset 0 0 0 1px "+color:"";
+        row.style.boxShadow=shadow;
+        document.getElementById("seat").style.boxShadow=s.composerBar?shadow:"";
+        valueSpan.style.color=seatEffortSpan.style.color=color;
+        setEffortText(valueSpan,text,dragging);
+        setEffortText(seatEffortSpan,on?"Persistent":levels[i].name,dragging);
+      }
+    });
+  }else{
+    studioInstance.sync(settings,index,studioActive,false,false);
+    studioInstance.refresh();
+  }
+  return true;
+}
 function render(pct, time) {
   var levels = LEVELS[current];
+  if(refreshStudio(levels))return;
   var shownPct = typeof pct === "number" ? pct : pctFromIndex(index, levels.length);
   var strength = energyFor(shownPct);
   var shown = levels[index];
@@ -669,6 +706,7 @@ function resetPosition(nextIndex) {
   motion.x = pctFromIndex(index, LEVELS[current].length);
   motion.v = 0; motion.a = 0; motion.target = motion.x; motion.vPtr = 0;
   snapIndex = null;
+  applyAppearance();
   renderTicks();
   render();
 }
@@ -703,19 +741,15 @@ var backToSlider = panel.querySelector("[data-ces-close]");
 backToSlider.removeAttribute("data-ces-close");
 backToSlider.textContent = "返回滑条";
 backToSlider.addEventListener("click", function () {
-  track.focus({ preventScroll: true });
-  track.scrollIntoView({ block: "center" });
+  var focusTarget=studioInstance?studioPad.querySelector("input"):track;
+  focusTarget.focus({ preventScroll: true });
+  focusTarget.scrollIntoView({ block: "center" });
 });
-var controls = document.createElement("div");
-controls.className = "settings-controls";
-var behavior = document.createElement("div");
-panel.querySelectorAll(".ces-set__section:not(.ces-set__appearance)").forEach(function (group) { behavior.appendChild(group); });
-var appearance = panel.querySelector(".ces-set__appearance");
-appearance.before(controls);
-controls.append(behavior, appearance);
 document.getElementById("settings").appendChild(panel);
 panel.style.display = "block";
 syncSettingsPanel();
+var goalOption=panel.querySelector('[data-ces-key="goalLink"]');
+goalOption.closest("label").append("（仅 DSH 内生效）");
 
 function focusSettings(event) {
   event.preventDefault();

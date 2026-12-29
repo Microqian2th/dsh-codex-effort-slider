@@ -226,97 +226,36 @@ if (!css.includes(".ces-energy") || !css.includes(".ces-star__dot")) {
   if (levels[0].id !== "off" || !parts.knobMotion.style.transform) throw new Error("预览页排序或首次绘制失败");
 }
 
+// Package the artwork, styles and interactions inline for GitHub HTML Preview and offline use.
+const studio = (file) => join(ROOT, "preview", "studio", file);
+const inline = (file, type = 'webp') => "data:image/" + type + ";base64," + readFileSync(file).toString("base64");
+const styleCards = constants.SETTINGS_SCHEMA.find(item => item.key === "particleStyle").options.map(({value,label}) =>
+  '<button type="button" data-style="' + value + '" aria-pressed="false"><img alt="" src="' + inline(studio(value+".webp")) +
+  '"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><b>' + label + '</b></button>').join("");
+const layout = readFileSync(studio("layout.html"), "utf8")
+  .replace("@version@", constants.PLUGIN_VERSION)
+  .replace("@icon@", inline(join(ROOT,"icon.png"), "png"))
+  .replace("@styles@", styleCards);
+const studioCSS = readFileSync(studio("studio.css"), "utf8").replace("@sky@", inline(studio("studio-sky.webp")));
+const controls = readFileSync(studio("controls.js"), "utf8");
+// Our standalone track is drawn at the 44 px design height, without DSH's 1.5x downscale.
+// Keep the canvas and pointer distance in CSS pixels, including on dense displays.
+const demoFunctions = fns.replace("const unitScale=1.5,", "const unitScale=1,");
+if(demoFunctions === fns) throw new Error("请检查 Persistent 的画布比例");
 const html = `<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DSH 推理等级滑条 · 在线试玩</title>
-<style>
-/* ── 预览页自带的最小主题令牌（取自 DSH 官方 ui-theme 的真实取值）──
-   真插件在 DSH 里直接用官方令牌，这里只是为了在浏览器里还原同一套观感。 */
-body{--dsw-alias-bg-layer-1:#fff;--dsw-alias-bg-layer-2:#f5f5f5;--dsw-alias-bg-layer-3:#fff;--dsw-menu-surface-fill:#f8f9fa94;--dsw-alias-border-l1:rgb(15 17 21 / 8%);--dsw-alias-border-l2:#0000001a;--dsw-alias-label-primary:#0f1115;--dsw-alias-label-secondary:#65676b;--dsw-alias-label-tertiary:#81858c;--dsw-alias-label-caption:#a2a4a6;--dsw-alias-interactive-bg-hover:#2631480f;--dsw-alias-state-business-primary:#4d93f8;--dsw-alias-state-error-primary:#e5484d;--dsw-alias-menu-icon:#979da6;--dsw-radius-md:12px;--dsw-radius-lg:16px;--dsw-menu-backdrop-filter:blur(20px);--dsw-elevation-prominent:0 12px 32px rgb(0 0 0 / 18%);--dsw-focus-ring-width:2px;--dsw-focus-ring-color:#4d93f8;color-scheme:light}
-body[data-ds-dark-theme]{--dsw-alias-bg-layer-1:#212123;--dsw-alias-bg-layer-2:#17171a;--dsw-alias-bg-layer-3:#292929;--dsw-menu-surface-fill:#43454a73;--dsw-alias-border-l1:rgb(255 255 255 / 6%);--dsw-alias-border-l2:#ffffff1f;--dsw-alias-label-primary:#ebeef2;--dsw-alias-label-secondary:#cfd3d6;--dsw-alias-label-tertiary:#adb2b8;--dsw-alias-label-caption:#979da6;--dsw-alias-interactive-bg-hover:#ffffff14;--dsw-alias-state-business-primary:#7aaaff;--dsw-alias-state-error-primary:#ff6b6b;--dsw-elevation-prominent:0 12px 32px rgb(0 0 0 / 45%);color-scheme:dark}
-*{box-sizing:border-box}
-body{margin:0;min-height:100vh;padding:36px 18px 48px;font:15px/1.55 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}
-body[data-ds-dark-theme]{background:radial-gradient(ellipse 650px 380px at 48% 0,#27223d,transparent),var(--dsw-alias-bg-layer-2)}
-.stage{width:min(680px,100%);margin:0 auto}
-.page-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}
-h1{margin:0;font-size:clamp(23px,5vw,32px);letter-spacing:-.04em;line-height:1.25}
-.frame{border:1px solid var(--dsw-alias-border-l2);border-radius:20px;padding:clamp(14px,4vw,26px);background:var(--dsw-alias-bg-layer-1)}
-.note{margin:0 0 16px;color:var(--dsw-alias-label-secondary);font-size:14px}
-.preview-card{width:min(384px,100%);margin:0 auto}
-/* 复刻官方模型菜单外壳（.menu / .cell 的真实取值：flex 行、34px 高、padding 0 8px、gap 6px） */
-.mock-menu{width:100%;border-radius:var(--dsw-radius-lg);background:var(--dsw-menu-surface-fill);box-shadow:var(--dsw-elevation-prominent);border:1px solid var(--dsw-alias-border-l2);display:flex;flex-direction:column;padding:6px}
-.mock-cell{border-radius:var(--dsw-radius-md);min-height:34px;min-width:0;align-items:center;gap:6px;padding:6px 10px;font-size:14px;line-height:20px;display:flex}
-.mock-cellLabel{white-space:nowrap;flex:none}
-.mock-cellValue{text-overflow:ellipsis;white-space:nowrap;text-align:right;min-width:0;color:var(--dsw-alias-label-tertiary);flex:auto;overflow:hidden}
-.mock-composer{margin-top:13px;display:flex;justify-content:flex-end}
-/* 复刻官方**收起态**模型席按钮（triggerLabel / triggerEffort 两个 span） */
-.mock-trigger{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:360px;height:28px;padding:0 4px 0 8px;border:0;border-radius:10px;background:var(--dsw-alias-bg-layer-3);color:var(--dsw-alias-label-primary);font:inherit;font-size:13px;line-height:20px;cursor:pointer}
-.mock-triggerLabel{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mock-triggerEffort{flex-shrink:1000;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-caption)}
-.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:18px 0 0}
-.controls select,.page-head button,.back-to-slider{font:inherit;font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-3);color:inherit;cursor:pointer}
-.page-head button:hover,.back-to-slider:hover{background:var(--dsw-alias-interactive-bg-hover)}
-/* ── 以下是**从 lib/client.js 抽取的真 CSS** ── */
-</style>
 <style data-plugin-css="${constants.STYLE_MARKER}" data-ces-version="${constants.PLUGIN_VERSION}">${css}</style>
-<style>
-/* 仅预览页模拟 DSH 截图里约 42 px 宽、15 px 圆角的旋钮。 */
-.preview-card .ces-track{border-radius:17px}
-.preview-card .ces-knob{border-radius:15px}
-.embedded-settings{margin-top:18px}
-.embedded-settings .ces-set{position:static;width:100%;min-width:0;max-width:none;max-height:none;padding:18px;box-shadow:none;border-radius:18px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);overflow:visible}
-.embedded-settings .ces-set__title{font-size:19px;font-weight:650}
-.embedded-settings .ces-set__body{padding:0;overflow:visible}
-.embedded-settings .ces-set__tabs{margin-inline:0}
-.embedded-settings .ces-set__group label{min-height:25px}
-.embedded-settings .ces-set__actions{justify-content:space-between;align-items:center;flex-wrap:wrap}
-@media (max-width:550px){.embedded-settings .ces-set{padding:14px}.mock-composer{margin-right:2px}}
-</style>
+<style>${studioCSS}</style>
 </head>
 <body data-ds-dark-theme>
-<main class="stage">
-  <header class="page-head">
-    <h1>推理等级滑条试玩</h1>
-    <button id="theme" type="button" aria-pressed="false">浅色主题</button>
-  </header>
-  <section class="frame" aria-label="滑条预览">
-    <p class="note"><strong>在线试玩时，拖动请尽量让鼠标留在滑条上。</strong>在 DSH 客户端内可以自由拖动。下方设置会即时应用到试玩滑条。</p>
-    <div class="preview-card">
-      <div class="mock-menu">
-        <div class="mock-cell">
-          <span class="mock-cellLabel">模型</span>
-          <span class="mock-cellValue">DeepSeek-V4.1-Flash</span>
-        </div>
-        <div class="mock-cell" id="effortRow">
-          <span class="mock-cellLabel" id="effortLabel">推理等级</span>
-          <span class="mock-cellValue" id="effortValue">High</span>
-        </div>
-      </div>
-      <div class="mock-composer">
-        <button type="button" class="mock-trigger" id="seat" tabindex="-1">
-          <span class="mock-triggerLabel">DeepSeek-V4.1-Flash</span>
-          <span class="mock-triggerEffort" id="seatEffort">High</span>
-        </button>
-      </div>
-    </div>
-    <div class="controls">
-      <label for="levels">模拟切换模型</label>
-      <select id="levels">
-        <option value="4">四档 · Off / Low / High / Max</option>
-        <option value="2">两档 · High / Max</option>
-        <option value="6">六档 · Off 至 Max</option>
-      </select>
-    </div>
-  </section>
-  <div class="embedded-settings" id="settings"></div>
-</main>
-
+${layout}
 <script>
 /* ── 以下函数体从 lib/client.js 抽取（数学与真插件逐字一致）── */
-${fns}
+${demoFunctions}
 
 /* ⚠️ 这里**由 constantNames 自动生成**，不再手写清单 ——
    早先手写过，结果新增常量忘了加，预览页一按下就 ReferenceError 整页挂掉。
@@ -326,12 +265,18 @@ ${constantNames.map((n) => `var ${n} = ${JSON.stringify(constants[n])};`).join("
    （少了它预览页会 ReferenceError 整个脚本挂掉 —— 生成期有守卫盯着这件事）。 */
 var CSS = document.querySelector("style[data-plugin-css]").textContent;
 var PARTICLES = ${JSON.stringify(particles)};
+// Isolate the demo from installed settings, including when opened via file://.
+SETTINGS_KEY += ".playground-208";
+SETTINGS_EVENT += ":playground-208";
+var firstVisit = true;
+try { firstVisit = localStorage.getItem(SETTINGS_KEY) === null; } catch {}
+if(firstVisit)writeSettings({persistent:true, showOff:true, effectDepth:true, playMotion:!systemReducedMotion()});
 var CATALOGS = {
   "4": [{id:"off",name:"Off"},{id:"low",name:"Low"},{id:"high",name:"High"},{id:"max",name:"Max"}],
   "2": [{id:"high",name:"High"},{id:"max",name:"Max"}],
   "6": [{id:"off",name:"Off"},{id:"minimal",name:"Minimal"},{id:"low",name:"Low"},{id:"medium",name:"Medium"},{id:"xhigh",name:"XHigh"},{id:"max",name:"Max"}]
 };
-var current = "4";
+var current = "4", autoDemo = false, autoPosition = 0, beforeAutoDrag = 0;
 var LEVELS = {};
 function previewLevels(key, selectedId) {
   return manualLevels(CATALOGS[key], "deepseek-account", "high", selectedId, readSettings().showOff);
@@ -436,6 +381,7 @@ function applyAppearance() {
 }
 
 function renderTicks() {
+  paintedIndex=-1;
   var levels = LEVELS[current];
   ticks.innerHTML = "";
   levels.forEach(function (level, i) {
@@ -451,23 +397,35 @@ var paintedIndex = -1, orbitGeometry, studioPad, studioInstance, studioIdentity,
 function refreshStudio(levels) {
   var settings=readSettings();
   var identity=current+":"+levels.map(function(l){return l.id}).join(",");
-  if(studioInstance && (!settings.persistent || identity!==studioIdentity)){
+  if(studioInstance && (autoDemo || !settings.persistent || identity!==studioIdentity)){
     studioInstance.dispose();
     studioPad.remove();
     studioInstance=null;
     studioActive=false;
+    setSeatLevels(seatEffortSpan,levels.map(l=>l.name).join("\\n"));
   }
-  track.hidden=settings.persistent;
-  if(!settings.persistent)return false;
+  track.hidden=settings.persistent && !autoDemo;
+  if(!track.hidden)return false;
   if(!studioInstance){
     studioIdentity=identity;
     studioPad=document.createElement("div");
     studioPad.className="ces-p-track";
     host.appendChild(studioPad);
-    studioPad.addEventListener("contextmenu",focusSettings);
+    // Some touch browsers dispatch a zero-detail click after the handled pointerup.
+    // Keyboard/assistive activations and deliberate programmatic clicks have no pointer type.
+    studioPad.addEventListener("click",function(e){
+      if(e.detail===0 && e.pointerType && e.target.closest(".ces-p-button")) e.stopPropagation();
+    },true);
+
     studioInstance=mountPersistent(studioPad,levels,index,false,settings,{
       start:function(){},
-      commit:function(i,on){index=i;studioActive=on;motion.x=motion.target=pctFromIndex(i,levels.length);},
+      commit:function(i,on){
+        var entered=on&&!studioActive;
+        index=i;studioActive=on;motion.x=motion.target=pctFromIndex(i,levels.length);
+        if(entered)showGoal();
+        if(!on && syncVisibleLevels())showCatalog();
+        setHelp();
+      },
       paint:function(i,on,dragging,text){
         var s=readSettings();
         var color=on?s.persistentColor:studioColor(levels,i,s);
@@ -475,6 +433,7 @@ function refreshStudio(levels) {
         row.style.boxShadow=shadow;
         document.getElementById("seat").style.boxShadow=s.composerBar?shadow:"";
         valueSpan.style.color=seatEffortSpan.style.color=color;
+        setSeatLevels(seatEffortSpan,on||dragging&&studioActive?"Persistent":levels.map(l=>l.name).join("\\n"));
         setEffortText(valueSpan,text,dragging);
         setEffortText(seatEffortSpan,on?"Persistent":levels[i].name,dragging);
       }
@@ -487,12 +446,12 @@ function refreshStudio(levels) {
 }
 function render(pct, time) {
   var levels = LEVELS[current];
-  if(refreshStudio(levels))return;
-  var shownPct = typeof pct === "number" ? pct : pctFromIndex(index, levels.length);
+  if((studioInstance || readSettings().persistent && !autoDemo) && refreshStudio(levels))return;
+  var shownPct = autoDemo ? autoPosition : typeof pct === "number" ? pct : pctFromIndex(index, levels.length);
   var strength = energyFor(shownPct);
-  var shown = levels[index];
+  var shown = autoDemo ? {id:"auto",name:"Auto"} : levels[index];
   paintPosition(parts, shownPct, levels.length, palette, time);
-  var colorPct = palette ? pctFromIndex(index, levels.length) : shownPct;
+  var colorPct = palette && !autoDemo ? pctFromIndex(index, levels.length) : shownPct;
   var colors = levelColorsFor(colorPct, shown, palette);
   host.style.setProperty("--ces-glow", colors.glow);
   row.style.boxShadow = strength > 0 ? "inset 0 0 0 1px rgba(" + colors.glow + "," + (0.16 + 0.34 * strength).toFixed(2) + ")" : "";
@@ -502,20 +461,22 @@ function render(pct, time) {
   seatEffortSpan.style.color = valueSpan.style.color;
   document.getElementById("seat").style.boxShadow = strength > 0 && readSettings().composerBar
     ? seatRingShadow(strength, colors.text || "rgb(168,85,247)") : "";
-  track.setAttribute("aria-valuemax", String(levels.length - 1));
-  track.setAttribute("aria-valuenow", String(index));
+  track.setAttribute("aria-valuemax", String(autoDemo ? 100 : levels.length - 1));
+  track.setAttribute("aria-valuenow", String(autoDemo ? Math.round(autoPosition*100) : index));
   track.setAttribute("aria-valuetext", shown.name);
-  if (paintedIndex !== index) {
-    Array.from(ticks.children).forEach(function (tick, i) { tick.dataset.on = i <= index ? "1" : "0"; });
-    paintedIndex = index;
+  var highlight = autoDemo ? indexFromPct(autoPosition, levels.length) : index;
+  if (paintedIndex !== highlight) {
+    Array.from(ticks.children).forEach(function (tick, i) { tick.dataset.on = i <= highlight ? "1" : "0"; });
+    paintedIndex = highlight;
   }
 }
 
 function pctAt(clientX) {
-  var rect = track.getBoundingClientRect();
-  var usable = rect.width - KNOB_RADIUS * 2;
+  var rect = dragRect || track.getBoundingClientRect();
+  var r = KNOB_RADIUS * dragScale;
+  var usable = rect.width - r * 2;
   if (!(usable > 0)) return null;
-  return clamp01((clientX - rect.left - KNOB_RADIUS) / usable);
+  return clamp01((clientX - rect.left - r) / usable);
 }
 
 /* ── 连续运动引擎（与真插件同一份函数 + 同一套参数）──
@@ -574,6 +535,7 @@ function onMove(event) {
   // Vertical movement and repeated events beyond an endpoint keep the same target.
   var pct = pctAt(event.clientX);
   if (pct === null || pct === lastPtrPct) return;
+  if (autoDemo) {autoPosition=lastPtrPct=pct;render();return}
   // 指针速度（EMA 平滑）→ 前馈 + 松手外推
   // ⚠️ 时间基准用**上次 pointermove 的时刻**，不能用帧时刻 lastTs（两者间可能夹着若干帧）
   var now = nowMs();
@@ -607,10 +569,16 @@ function onMove(event) {
 }
 
 var detentIndex = -1;
-var dragStartIndex = 0;
+var dragStartIndex = 0, dragRect=null, dragScale=1;
+function invalidate(){dragRect=null}
+window.addEventListener("resize",invalidate);
+window.addEventListener("scroll",invalidate,true);
 
 track.addEventListener("pointerdown", function (event) {
   if (event.button !== 0 || activePointerId !== null) return;
+  dragRect=track.getBoundingClientRect();
+  dragScale=dragRect.width / Math.max(1,track.clientWidth);
+  beforeAutoDrag=autoPosition;
   track.setPointerCapture(event.pointerId);
   activePointerId = event.pointerId;
   dragStartIndex = index;
@@ -626,8 +594,10 @@ track.addEventListener("pointermove", function (event) {
 });
 function end(event) {
   if (activePointerId === null || (event && event.pointerId !== activePointerId)) return;
+  dragRect=null;
   activePointerId = null;
-  if (syncVisibleLevels()) return;
+  if(autoDemo){render();return}
+  if (syncVisibleLevels()) {showCatalog();return}
   var count = LEVELS[current].length;
   snapIndex = index;
   snapOnRelease(motion, pctFromIndex(index, count), motionMode());
@@ -640,6 +610,8 @@ track.addEventListener("pointerup", end);
 function cancelDrag(event) {
   if (activePointerId === null || (event.pointerId !== undefined && event.pointerId !== activePointerId)) return;
   activePointerId = null;
+  dragRect=null;
+  if(autoDemo)autoPosition=beforeAutoDrag;
   resetPosition(dragStartIndex);
 }
 track.addEventListener("pointercancel", cancelDrag);
@@ -647,6 +619,11 @@ track.addEventListener("lostpointercapture", cancelDrag);
 window.addEventListener("blur", cancelDrag);
 track.addEventListener("keydown", function (event) {
   var levels = LEVELS[current];
+  if(autoDemo){
+    var moves = {ArrowLeft:-.05,ArrowDown:-.05,ArrowRight:.05,ArrowUp:.05,Home:-1,End:1};
+    if(Object.hasOwn(moves,event.key)){event.preventDefault();autoPosition=clamp01(autoPosition+moves[event.key]);render()}
+    return;
+  }
   var next = null;
   if (event.key === "ArrowLeft" || event.key === "ArrowDown") next = Math.max(0, index - 1);
   else if (event.key === "ArrowRight" || event.key === "ArrowUp") next = Math.min(levels.length - 1, index + 1);
@@ -658,7 +635,7 @@ track.addEventListener("keydown", function (event) {
 });
 var wheelGesture = {};
 track.addEventListener("wheel", function (event) {
-  if (!readSettings().wheelTrack || activePointerId !== null || LEVELS[current].length < 2) return;
+  if (autoDemo || !readSettings().wheelTrack || activePointerId !== null || LEVELS[current].length < 2) return;
   var step = wheelStep(event, wheelGesture, nowMs());
   var next = index + step;
   if (step && next >= 0 && next < LEVELS[current].length) moveByStep(next);
@@ -668,7 +645,8 @@ function moveByStep(next) {
   var levels = LEVELS[current];
   burstOnEntry(parts, index, next, levels.length);
   index = next;
-  if (syncVisibleLevels()) return;
+  if (syncVisibleLevels()) {showCatalog();return}
+  if(studioInstance){motion.x=motion.target=pctFromIndex(index,levels.length);render();return}
   motion.snap = null;
   snapIndex = next;
   motion.target = pctFromIndex(next, levels.length);
@@ -679,6 +657,7 @@ function moveByStep(next) {
 function setLevels(key) {
   wheelGesture = {};
   if (current === key) return;
+  autoDemo=false;
   var previous = LEVELS[current][index];
   var next = previewLevels(key, null);
   var nextIndex = readSettings().carryEffort
@@ -722,53 +701,7 @@ function resetPosition(nextIndex) {
   }
 })();
 
-document.getElementById("theme").addEventListener("click", function (event) {
-  var dark = document.body.toggleAttribute("data-ds-dark-theme");
-  event.currentTarget.setAttribute("aria-pressed", String(!dark));
-});
-var levelSelect = document.getElementById("levels");
-levelSelect.value = current;
-levelSelect.addEventListener("change", function (event) { setLevels(event.currentTarget.value); });
-
-// 复用插件的设置控件与保存逻辑，用普通页面区域承载，方便同时观察滑条。
-var panel = buildSettingsPanel();
-var settingsTitle = panel.querySelector(".ces-set__title");
-settingsTitle.setAttribute("role", "heading");
-settingsTitle.setAttribute("aria-level", "2");
-panel.setAttribute("role", "region");
-panel.querySelector("[data-ces-trace]").remove();
-var backToSlider = panel.querySelector("[data-ces-close]");
-backToSlider.removeAttribute("data-ces-close");
-backToSlider.textContent = "返回滑条";
-backToSlider.addEventListener("click", function () {
-  var focusTarget=studioInstance?studioPad.querySelector("input"):track;
-  focusTarget.focus({ preventScroll: true });
-  focusTarget.scrollIntoView({ block: "center" });
-});
-document.getElementById("settings").appendChild(panel);
-panel.style.display = "block";
-syncSettingsPanel();
-var goalOption=panel.querySelector('[data-ces-key="goalLink"]');
-goalOption.closest("label").append("（仅 DSH 内生效）");
-
-function focusSettings(event) {
-  event.preventDefault();
-  panel.focus({ preventScroll: true });
-  panel.scrollIntoView({ block: "nearest" });
-}
-track.addEventListener("contextmenu", focusSettings);
-track.addEventListener("keydown", function (event) {
-  if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) focusSettings(event);
-});
-
-motion.x = motion.target = pctFromIndex(index, LEVELS[current].length);
-applyAppearance();
-window.addEventListener(settingsEventName(), function () {
-  applyAppearance();
-  if (!syncVisibleLevels()) { refreshLevels(LEVELS[current][index].id); render(motion.x); }
-});
-renderTicks();
-render(motion.x);
+${controls}
 </script>
 </body>
 </html>

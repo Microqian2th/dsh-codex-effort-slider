@@ -190,6 +190,12 @@ async function enableWheel(c, prefs = {wheelTrack:true}) {
   c.document.dispatch("contextmenu", {target:t(), stopPropagation() {}});
   const panel = c.document.querySelector(".ces-set");
   ok(!oldOpened && panel?.innerHTML.includes("更多档位切换方式"), "新版右键不再命中旧版监听器");
+  eq((panel.innerHTML.match(/role="tab"/g) || []).length, 3, "常用、外观、动效三个标签");
+  eq((panel.innerHTML.match(/role="tabpanel"/g) || []).length, 3, "三个设置页齐全");
+  for (const item of c.internals.SETTINGS_SCHEMA) {
+    const inputs = panel.innerHTML.split('data-ces-key="' + item.key + '"').length - 1;
+    eq(inputs, item.options?.length ?? 1, "设置重排后每项只出现一次 " + item.key);
+  }
   ok(c.internals.dumpTrace().includes("knob-motion"), "诊断包含位移层几何");
   await enableWheel(c);
   ok(!wheel(c.menu.seat, -100), "菜单展开时模型按钮不截滚轮");
@@ -703,7 +709,7 @@ section("10. 位置驱动的色彩与粒子（蓝 → 紫 → 深紫，粒子越
   eq(react.find("root").getAttribute("data-energy"), "1", "[10] high 档：能量层已开启（0.5）");
   near(Number(react.find("root").style["--ces-energy"]), 0.5, "[10] high 档能量强度 = 0.5", 1e-6);
   eq(visibleStarCount(react), 11, "[10] high 档：一半粒子出现（22 × 0.5）");
-  ok(internals.fillBackgroundFor(H).indexOf("linear-gradient(90deg, rgb(77,147,248), rgb(147,51,234))") === 0, "[10] high 档填充是**左蓝右紫**渐变");
+  ok(internals.fillBackgroundFor(H).indexOf("linear-gradient(90deg, rgb(77,147,248), rgb(161,74,242))") === 0, "[10] high 档填充是**左蓝右紫**渐变");
   eq(react.find("fill").style.backgroundImage, internals.fillBackgroundFor(2 / 3), "[10] high 档渲染出来的就是那个渐变");
   eq(react.find("energy").parentNode, react.find("fill").parentNode, "[10] 能量和填充共用裁切层");
   // ── 动画统一：**所有出现粒子的档位**都用同一套星空（横穿 + 不消失 + 亮度即大小）
@@ -747,8 +753,8 @@ section("10. 位置驱动的色彩与粒子（蓝 → 紫 → 深紫，粒子越
   // ── 颜色渐变：第一档到第二档为蓝色，再往右逐渐变紫变深
   eq(internals.fillColorFor(0), "rgb(77,147,248)", "[10] pct=0 蓝");
   eq(internals.fillColorFor(T), "rgb(77,147,248)", "[10] 第一档到第二档之间恒为蓝色");
-  eq(internals.fillColorFor(H), "rgb(147,51,234)", "[10] high 档（2/3）为紫");
-  eq(internals.fillColorFor(1), "rgb(76,29,149)", "[10] 最高档为深紫");
+  eq(internals.fillColorFor(H), "rgb(161,74,242)", "[10] high 档（2/3）为紫");
+  eq(internals.fillColorFor(1), "rgb(132,89,232)", "[10] 最高档为深紫");
   const midColor = internals.fillColorFor((T + H) / 2);
   ok(midColor !== internals.fillColorFor(T) && midColor !== internals.fillColorFor(H), `[10] 蓝紫之间是插值（${midColor}）`);
   const deep1 = internals.fillColorFor(0.8).match(/\d+/g).map(Number);
@@ -781,11 +787,11 @@ section("10. 位置驱动的色彩与粒子（蓝 → 紫 → 深紫，粒子越
   eq(react.find("root").getAttribute("data-energy"), "1", "[10] 最高档：能量层开启");
   eq(react.find("root").style["--ces-energy"], "1", "[10] 最高档能量强度 = 1");
   eq(visibleStarCount(react), internals.PARTICLES.length, "[10] 最高档粒子全出（渲染一致）");
-  ok(internals.fillBackgroundFor(1).indexOf("linear-gradient(90deg, rgb(77,147,248), rgb(76,29,149))") === 0, "[10] 最高档填充是左蓝右深紫");
+  ok(internals.fillBackgroundFor(1).indexOf("linear-gradient(90deg, rgb(77,147,248), rgb(132,89,232))") === 0, "[10] 最高档填充是左蓝右深紫");
   eq(react.find("visuals").style["--ces-fill-edge"], internals.knobOffsetOf(1), "[10] 最高档能量和填充的裁切边界一致");
   ok(react.find("sweep") !== null, "[10] 有扫光层");
   ok(internals.CSS.indexOf("transform:translateX(100%);animation:ces-sweep") > 0, "[10] 扫光方向也改成从右往左");
-  ok(menu.effortRow.style.boxShadow.indexOf("rgba(168,85,247,") >= 0, "[10] 官方那一行描上紫边（内联、强度跟能量走）");
+  ok(menu.effortRow.style.boxShadow.indexOf("rgba(132,89,232,") >= 0, "[10] 官方那一行描上紫边（内联、强度跟能量走）");
 
   // ── 星空逻辑（不消失 / 亮度随机 / 越亮越大 / 速率随位置变化）
   eq(visibleStarCount(react), internals.PARTICLES.length, "[10] MAX：外层星空轨道 = 粒子数");
@@ -963,12 +969,12 @@ section("14. 官方数值文字（Max / High）的颜色");
 
   // 颜色随位置走：蓝 → 紫罗兰
   eq(internals.valueColorFor(0), "rgb(77,147,248)", "[14] 最左端 = 蓝");
-  eq(internals.valueColorFor(1), "rgb(139,92,246)", "[14] 最高档 = 紫罗兰（不是看不见的深紫，也不是发虚的亮紫）");
+  eq(internals.valueColorFor(1), "rgb(132,89,232)", "[14] 最高档 = 紫罗兰（不是看不见的深紫，也不是发虚的亮紫）");
   const rgb = (s) => s.match(/\d+/g).map(Number);
   const low = rgb(internals.valueColorFor(0));
   const mid = rgb(internals.valueColorFor(H));
   const top = rgb(internals.valueColorFor(1));
-  ok(mid[0] > low[0] && top[0] > mid[0], "[14] 红色分量单调上升（越往右越紫）");
+  eq(mid.join(","), "161,74,242", "[14] High 文字使用蓝紫主题指定色");
   ok(top[1] < low[1], "[14] 绿色分量下降（紫比蓝更冷）");
   // 可读性：对白底与对深色底（#1b1c20）都要够，这条以后能挡住"挑了个看不见的颜色"
   const luminance = (c) => {
@@ -988,13 +994,12 @@ section("14. 官方数值文字（Max / High）的颜色");
   ok(contrast(top, WHITE) >= 3, `[14] 最高档对白底对比度 ${contrast(top, WHITE).toFixed(2)}:1 ≥3（浅色主题读得清）`);
   ok(contrast(top, DARK_BG) >= 3, `[14] 最高档对深色底对比度 ${contrast(top, DARK_BG).toFixed(2)}:1 ≥3（深色主题读得清）`);
   ok(contrast(rgb(internals.valueColorFor(0)), WHITE) >= 3, "[14] 最左端的蓝对白底也够（≥3）");
-  const sum = (s) => rgb(s).reduce((a, b) => a + b, 0);
-  ok(sum(internals.valueColorFor(1)) > sum(internals.fillColorFor(1)), "[14] 数值颜色比填充末尾的深紫更亮（文字不能用深紫）");
-  ok(sum(internals.valueColorFor(1)) > sum(internals.valueColorFor(H)), "[14] 最高档比 high 更亮（越往右越通电）");
+  eq(internals.valueColorFor(1), internals.fillColorFor(1), "[14] Max 文字与填充同色");
+  eq(internals.valueColorFor(H), internals.fillColorFor(H), "[14] High 文字与填充同色");
 
   // 拖到最高档 → 文字变成紫罗兰
   await pressAndSettle(ctx14, 300);
-  eq(menu.effortValueEl.style.color, "rgb(139,92,246)", "[14] 拖到 Max：文字直接变紫罗兰");
+  eq(menu.effortValueEl.style.color, "rgb(132,89,232)", "[14] 拖到 Max：文字直接变紫罗兰");
   eq(displayedEffort(menu.effortValueEl), "Max", "[14] 拖动时菜单覆盖文字显示 Max");
 
   // 关掉菜单 → 还原成原来的内联颜色（通常是空）
@@ -1030,10 +1035,10 @@ section("15. 收起态模型席按钮上的档位（点开之前就看得见）"
   const { react, internals, menu, bundle, document } = ctx15;
 
   await pressAndSettle(ctx15, 300);
-  eq(menu.effortValueEl.style.color, "rgb(139,92,246)", "[15] 菜单里那一行跟着草稿变成 Max 色");
+  eq(menu.effortValueEl.style.color, "rgb(132,89,232)", "[15] 菜单里那一行跟着草稿变成 Max 色");
   eq(menu.seatEffortEl.style.color, internals.valueColorFor(1), "[15] 席按钮颜色跟随拖动（2026-11-17 用户「一起跟吧」✓）");
   await releaseAndSettle(ctx15);
-  eq(menu.seatEffortEl.style.color, "rgb(139,92,246)", "[15] 提交后席按钮跟上 Max 色");
+  eq(menu.seatEffortEl.style.color, "rgb(132,89,232)", "[15] 提交后席按钮跟上 Max 色");
   eq(menu.seatEffortEl.textContent, "Max", "[15] 提交后模型按钮显示 Max");
 
   // 官方重渲染换了那个节点 → 桥要重新抓到并补色
@@ -1047,7 +1052,7 @@ section("15. 收起态模型席按钮上的档位（点开之前就看得见）"
   bundle.flushObservers();
   bundle.flushFrames(1);
   await settle();
-  eq(newNode.style.color, "rgb(139,92,246)", "[15] 官方换了节点后，新节点也被着色（桥重新抓取）");
+  eq(newNode.style.color, "rgb(132,89,232)", "[15] 官方换了节点后，新节点也被着色（桥重新抓取）");
   eq(oldEl.style.color ?? "", "", "[15] 旧节点被还原后才放手（不留改动）");
 
   // 卸载组件 → 还原席按钮的颜色
@@ -1090,10 +1095,10 @@ section("16. Off 档保持官方灰 + 刻度点更小更淡");
   ok(!off.menu.seatLabelEl.style.color, "[16] 模型名依旧不动");
   // 拖到 Max 就恢复着色（确认"灰"只发生在 off 档）
   await pressAndSettle(off, 300);
-  eq(off.menu.effortValueEl.style.color, "rgb(139,92,246)", "[16] 拖到 Max：菜单里那一行先变紫罗兰");
-  eq(off.menu.seatEffortEl.style.color, "rgb(139,92,246)", "[16] 席按钮颜色跟随拖动 → 变紫罗兰（不再等提交 ✓）");
+  eq(off.menu.effortValueEl.style.color, "rgb(132,89,232)", "[16] 拖到 Max：菜单里那一行先变紫罗兰");
+  eq(off.menu.seatEffortEl.style.color, "rgb(132,89,232)", "[16] 席按钮颜色跟随拖动 → 变紫罗兰（不再等提交 ✓）");
   await releaseAndSettle(off);
-  eq(off.menu.seatEffortEl.style.color, "rgb(139,92,246)", "[16] 提交后席按钮也变成紫罗兰");
+  eq(off.menu.seatEffortEl.style.color, "rgb(132,89,232)", "[16] 提交后席按钮也变成紫罗兰");
 
   // 刻度点：更小更淡
   const tickCss = internals.CSS.slice(internals.CSS.indexOf(".ces-tick{"), internals.CSS.indexOf("}", internals.CSS.indexOf(".ces-tick{")));
@@ -1395,10 +1400,10 @@ section("19. 两种动画模式：简洁 / 完整，且都不受系统「减少�
   const ctx = await setup();
   const I = ctx.internals;
 
-  eq(I.SETTINGS_SCHEMA.filter(it => !it.appearance).map(it => it.key).join(","), "motion,carryEffort,showOff,wheelTrack", "[19] 手感与功能独立于外观");
+  eq(I.SETTINGS_SCHEMA.filter(it => !it.appearance).map(it => it.key).join(","), "motion,carryEffort,showOff,wheelTrack,persistent,goalLink,holdMs,pullDistance", "[19] 手感与功能独立于外观");
   eq(I.normalizeSettings({ v: 3, motion: "quick" }).showOff, false, "[19] 旧设置默认跟随官方隐藏 Off");
   eq(I.readSettings().carryEffort, true, "[35] 切换模型默认沿用档位");
-  eq(I.SETTINGS_SCHEMA.filter(it => it.appearance).map(it => it.key).join(","), "reachedTicks,composerBar,startColor,midColor,endColor,particleShape,particleGlyph,effectMeteor,effectDepth,effectTwinkle,effectBurst", "[19] 可单独重置的外观项");
+  eq(I.SETTINGS_SCHEMA.filter(it => it.appearance).map(it => it.key).join(","), "reachedTicks,composerBar,startColor,midColor,endColor,particleShape,particleGlyph,effectMeteor,effectDepth,effectTwinkle,effectBurst,persistentColor,mixStages,particleStyle,playMotion,starSize,starDensity,orbitSpeed,cloudDensity,cloudDrift,hoverScale", "[19] 可单独重置的外观项");
   eq(I.readSettings().motion, "full", "[19] 动画默认 = 完整动画");
   ok(I.SETTINGS_SCHEMA.every((it) => it.default !== undefined), "[19] 每项都显式声明 default");
   eq(I.SETTINGS_SCHEMA[0].options.map((o) => o.label).join("/"), "快速/平滑/简洁/完整", "[19] 四种手感");
@@ -2298,7 +2303,7 @@ section("Auto 由官方菜单选择，滑条只控制装饰");
   b.react.unmount();
 }
 
-section("55. 自定义外观和首次使用提示");
+section("55. 自定义外观和右键引导");
 {
   const c = await setup();
   const I = c.internals;
@@ -2315,7 +2320,26 @@ section("55. 自定义外观和首次使用提示");
   c.document.body.appendChild(c.menu.menu);
   c.bundle.flushObservers();
   await runFrames(c, 2);
-  eq(hint(), null, "[55] 重开菜单不再显示提示");
+  await settle();
+  ok(hint()?.textContent.includes("滑条设置"), "[55] 未勾选时重开菜单仍有提示");
+  const optOut = c.document.querySelector('[data-ces-part="hint-opt-out"]');
+  ok(optOut && !optOut.checked, "[55] 不再提示默认未勾选");
+  if (optOut) {
+    c.document.dispatch("pointerdown", {target:optOut});
+    ok(hint(), "[55] 在提示内按下不提前移除复选框");
+    optOut.checked = true;
+    optOut.dispatch("change", {target:optOut});
+    eq(hint(), null, "[55] 勾选后关闭气泡");
+    c.menu.close();
+    c.bundle.flushObservers();
+    await runFrames(c, 2);
+    c.menu.seat.setAttribute("aria-expanded", "true");
+    c.document.body.appendChild(c.menu.menu);
+    c.bundle.flushObservers();
+    await runFrames(c, 2);
+    await settle();
+    eq(hint(), null, "[55] 主动勾选后再打开不提示");
+  }
   I.writeSettings({ motion: "quick", startColor: "#127755", midColor: "#ADD100", endColor: "#561234", particleShape: "glyph", particleGlyph: "✿春" });
   await settle();
   eq(I.readSettings().midColor, "#add100", "[55] 保存选中的颜色");
@@ -2396,10 +2420,10 @@ section("56. 自定义档位配色在文字、光晕和彩圈间同步");
   eq(c.internals.readSettings(), saved, "[56] input 后相同的 change 不重复写设置");
   c.internals.writeSettings(c.internals.schemaDefaults());
   await settle();
-  eq(color(newLabel), "rgb(139,92,246)", "[56] 恢复经典文字色");
-  c.internals.writeSettings({ endColor: "#4c1d95" });
+  eq(color(newLabel), "rgb(132,89,232)", "[56] 恢复经典文字色");
+  c.internals.writeSettings({ endColor: "#8459e8" });
   await settle();
-  eq(color(newLabel), "rgb(76,29,149)", "[56] 手选与默认色块相同的颜色也能应用");
+  eq(color(newLabel), "rgb(132,89,232)", "[56] 手选与默认色块相同的颜色也能应用");
   c.react.unmount();
 }
 
